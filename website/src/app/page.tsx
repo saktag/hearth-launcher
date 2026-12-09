@@ -190,7 +190,7 @@ export default function Home() {
 
       <footer className="border-t border-white/5">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-6 py-8 text-sm text-stone-500 sm:flex-row sm:justify-between">
-          <p>© {new Date().getFullYear()} Hearth Team. All rights reserved. · Mod search by Modrinth</p>
+          <p>© {new Date().getFullYear()} Hearth Team. All rights reserved. · Mod search by Modrinth · <a className="text-stone-400 hover:text-ember-300" href={asset("/privacy/")}>Privacy</a></p>
           <p>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
         </div>
       </footer>
