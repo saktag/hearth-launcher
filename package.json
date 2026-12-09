@@ -1,0 +1,111 @@
+{
+  "name": "hearth",
+  "productName": "Hearth",
+  "version": "2.5.0",
+  "description": "Hearth \u2014 a Minecraft: Java Edition launcher for every version, from Alpha to the latest release.",
+  "main": "main.js",
+  "scripts": {
+    "dev": "concurrently -k \"npm:watch:css\" \"npm:electron\"",
+    "electron": "wait-on dist/styles.css && electron .",
+    "build:css": "tailwindcss -i ./src/input.css -o ./dist/styles.css --minify",
+    "watch:css": "tailwindcss -i ./src/input.css -o ./dist/styles.css --watch",
+    "start": "npm run build:css && electron .",
+    "dist:win": "npm run build:css && electron-builder --win nsis --publish never",
+    "dist:linux": "npm run build:css && electron-builder --linux --publish never",
+    "dist:mac": "npm run build:css && electron-builder --mac --publish never"
+  },
+  "dependencies": {
+    "adm-zip": "^0.4.16",
+    "minecraft-launcher-core": "^3.18.2",
+    "msmc": "^5.0.5"
+  },
+  "devDependencies": {
+    "autoprefixer": "^10.4.20",
+    "concurrently": "^9.1.2",
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8",
+    "postcss": "^8.5.3",
+    "tailwindcss": "^3.4.17",
+    "wait-on": "^8.0.3"
+  },
+  "author": "Hearth",
+  "build": {
+    "appId": "app.hearth.launcher",
+    "productName": "Hearth",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**",
+      "src/**",
+      "dist/**",
+      "resources/**",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "resources/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Hearth",
+      "artifactName": "Hearth-Windows-Setup.${ext}"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "resources/icon.png",
+      "category": "Game",
+      "synopsis": "A warm, simple Minecraft launcher",
+      "maintainer": "Hearth",
+      "artifactName": "Hearth-Linux.${ext}"
+    },
+    "deb": {
+      "packageName": "hearth-launcher"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "icon": "resources/icon.png",
+      "category": "public.app-category.games",
+      "artifactName": "Hearth-Mac-${arch}.${ext}",
+      "identity": null
+    }
+  },
+  "hearth": {
+    "discordClientId": "1580281287057473719"
+  },
+  "homepage": "https://saktag.github.io/hearth"
+}

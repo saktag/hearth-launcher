@@ -1,0 +1,68 @@
+# Runs in the PRIVATE code repository. Builds Hearth for Windows, macOS and Linux on
+# GitHub's build computers, then puts only the installers on a release in the PUBLIC repository.
+# Start it by pushing a version tag:   git tag v2.5.0 && git push origin v2.5.0
+#
+# One-time setup in the private repo (Settings → Secrets and variables → Actions):
+#   Variable  PUBLIC_REPO    e.g. your-name/hearth   (the public repo: website + downloads only)
+#   Secret    PUBLISH_TOKEN  a fine-grained token with "Contents: read and write" on that public repo
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: --win nsis
+          - os: macos-latest
+            target: --mac
+          - os: ubuntu-latest
+            target: --linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:css
+      - run: npx electron-builder ${{ matrix.target }} --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false" # no paid signing certificate yet
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hearth-${{ matrix.os }}
+          path: |
+            release/*.exe
+            release/*.dmg
+            release/*.AppImage
+            release/*.deb
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          repository: ${{ vars.PUBLIC_REPO }}
+          token: ${{ secrets.PUBLISH_TOKEN }}
+          tag_name: ${{ github.ref_name }}
+          name: Hearth ${{ github.ref_name }}
+          body: Download Hearth from the website.
+          files: files/*

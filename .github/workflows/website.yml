@@ -1,0 +1,48 @@
+# Runs in the PRIVATE code repository. Builds the website and pushes only the finished
+# web pages to the PUBLIC repository's gh-pages branch, where GitHub Pages serves them for free.
+# Uses the same PUBLIC_REPO variable and PUBLISH_TOKEN secret as release.yml.
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths: ["website/**", "package.json"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - name: Work out the site address
+        id: where
+        run: |
+          owner="${PUBLIC_REPO%%/*}"; name="${PUBLIC_REPO#*/}"
+          if [ "$name" = "$owner.github.io" ]; then base=""; else base="/$name"; fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "url=https://$owner.github.io$base" >> "$GITHUB_OUTPUT"
+        env:
+          PUBLIC_REPO: ${{ vars.PUBLIC_REPO }}
+      - run: npm ci
+        working-directory: website
+      - run: npx next build
+        working-directory: website
+        env:
+          NEXT_PUBLIC_DOWNLOADS_REPO: ${{ vars.PUBLIC_REPO }}
+          NEXT_PUBLIC_BASE_PATH: ${{ steps.where.outputs.base }}
+          NEXT_PUBLIC_SITE_URL: ${{ steps.where.outputs.url }}
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          personal_token: ${{ secrets.PUBLISH_TOKEN }}
+          external_repository: ${{ vars.PUBLIC_REPO }}
+          publish_branch: gh-pages
+          publish_dir: website/out
+          force_orphan: true # keep only the latest site, no history

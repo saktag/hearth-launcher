@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://cdn.modrinth.com; style-src 'self'; script-src 'self'; connect-src 'self';">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hearth</title>
+  <link rel="icon" href="../resources/icon.svg">
+  <link rel="stylesheet" href="../dist/styles.css">
+</head>
+<body>
+  <div class="flex h-screen">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="flex items-center gap-3 px-2 mb-8">
+        <img class="logo" src="../resources/icon.svg" alt="">
+        <div>
+          <div class="font-semibold text-sm tracking-wide">Hearth</div>
+          <div id="edition-subtitle" class="text-[11px] text-muted">Minecraft: Java Edition</div>
+        </div>
+      </div>
+
+      <!-- Which Minecraft: the two editions are separate worlds, so the whole app switches. -->
+      <div class="edition-switch mb-6" role="tablist" aria-label="Edition">
+        <button type="button" class="edition active" data-edition-pick="java">
+          <span class="edition-name">Java</span><span class="edition-hint">PC · mods</span>
+        </button>
+        <button type="button" class="edition" data-edition-pick="bedrock">
+          <span class="edition-name">Bedrock</span><span class="edition-hint">Store · add-ons</span>
+        </button>
+      </div>
+
+      <nav class="space-y-1">
+        <button class="nav-item active" data-view="play" data-edition="java">Play</button>
+        <button class="nav-item" data-view="instances" data-edition="java">Instances <span id="instance-count" class="nav-count">0</span></button>
+        <button class="nav-item" data-view="mods" data-edition="java">Mods</button>
+        <button class="nav-item" data-view="packs" data-edition="java">Shaders &amp; packs</button>
+        <button class="nav-item" data-view="modpacks" data-edition="java">Modpacks</button>
+        <button class="nav-item hidden" data-view="bedrock" data-edition="bedrock">Play</button>
+        <button class="nav-item hidden" data-view="bedrock-worlds" data-edition="bedrock">Worlds</button>
+        <button class="nav-item hidden" data-view="bedrock-addons" data-edition="bedrock">Add-ons</button>
+        <button class="nav-item" data-view="settings">Settings</button>
+      </nav>
+
+      <div class="mt-auto">
+        <button id="account-button" class="account">
+          <span id="avatar" class="avatar">?</span>
+          <span class="min-w-0 text-left">
+            <span id="account-name" class="block text-sm font-medium truncate">Not signed in</span>
+            <span id="account-action" class="block text-[11px] text-muted">Sign in with Microsoft</span>
+          </span>
+        </button>
+        <div class="text-[10px] text-muted px-2 mt-3" id="app-version"></div>
+      </div>
+    </aside>
+
+    <!-- Content -->
+    <main class="flex-1 min-w-0 flex flex-col">
+      <div class="flex-1 overflow-y-auto px-10 py-8">
+
+        <!-- Play -->
+        <section class="view active" id="view-play">
+          <div id="hero" class="hero">
+            <div class="text-[11px] uppercase tracking-[.18em] text-ember-200/80 font-semibold">Selected instance</div>
+            <h1 id="hero-name" class="text-4xl font-semibold tracking-tight mt-2">—</h1>
+            <div class="flex items-center gap-2 mt-3">
+              <span id="hero-version" class="chip">—</span>
+              <span id="hero-type" class="chip">—</span>
+              <span id="hero-loader" class="chip hidden"></span>
+              <span id="hero-played" class="text-xs text-muted ml-1"></span>
+            </div>
+
+            <div class="flex items-center gap-4 mt-8">
+              <button id="launch-button" class="btn-primary btn-fire btn-lg">Play</button>
+              <button id="hero-edit" class="btn-ghost">Change version</button>
+            </div>
+
+            <div id="progress" class="progress hidden">
+              <div class="flex justify-between text-xs mb-2">
+                <span id="progress-label">Preparing…</span>
+                <span id="progress-count" class="text-muted"></span>
+              </div>
+              <div class="progress-track"><div id="progress-bar" class="progress-bar"></div></div>
+            </div>
+          </div>
+
+          <div class="flex items-end justify-between mt-10 mb-4">
+            <h2 class="text-base font-semibold">Around the hearth</h2>
+            <button class="link" data-goto="instances">All instances</button>
+          </div>
+          <div id="quick-instances" class="hearth-row"></div>
+          <div class="ledge" aria-hidden="true"></div>
+        </section>
+
+        <!-- Instances -->
+        <section class="view" id="view-instances">
+          <div class="flex items-center justify-between mb-6">
+            <div>
+              <h1 class="text-2xl font-semibold">Instances</h1>
+              <p class="text-sm text-muted mt-1">Each instance has its own version, worlds, settings and resource packs.</p>
+            </div>
+            <button id="new-instance" class="btn-primary">New instance</button>
+          </div>
+          <div id="instance-list" class="card divide-y divide-white/5"></div>
+        </section>
+
+        <!-- One instance -->
+        <section class="view" id="view-instance">
+          <button class="link mb-4" data-goto="instances">← Instances</button>
+          <div class="flex items-center gap-5">
+            <div id="inst-badge"></div>
+            <div class="flex-1 min-w-0">
+              <h1 id="inst-name" class="text-3xl font-semibold tracking-tight truncate">—</h1>
+              <div id="inst-meta" class="text-sm text-muted mt-1"></div>
+            </div>
+            <button id="inst-play" class="btn-primary btn-fire btn-lg">Play</button>
+            <button id="inst-edit" class="btn-ghost">Edit</button>
+            <div class="relative">
+              <button id="inst-more" class="btn-ghost" aria-haspopup="menu" aria-label="More">⋯</button>
+              <div id="inst-menu" class="menu hidden" role="menu">
+                <button data-inst-action="folder">Open folder</button>
+                <button data-inst-action="export">Export as pack…</button>
+                <button data-inst-action="delete" class="text-red-300">Delete</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="inst-layout">
+            <!-- Left: what's installed -->
+            <div class="min-w-0">
+              <div id="inst-pack" class="card p-4 mb-4 flex items-center gap-4 hidden">
+                <div id="inst-pack-badge"></div>
+                <div class="flex-1 min-w-0">
+                  <div class="text-sm font-semibold">Modpack</div>
+                  <div id="inst-pack-meta" class="text-xs text-muted mt-0.5"></div>
+                </div>
+                <button id="inst-pack-update" class="btn-ghost hidden"></button>
+              </div>
+
+              <div id="inst-report" class="card report mb-4 hidden"></div>
+
+              <div class="flex items-center gap-2 mb-3">
+                <input id="inst-mod-filter" class="input flex-1 min-w-0" placeholder="Filter mods…" autocomplete="off">
+                <button id="inst-update-all" class="btn-primary hidden"></button>
+                <button id="inst-tuneup" class="btn-ghost" title="Update mods, add missing required mods, and check for clashes">Tune-up</button>
+                <button id="inst-add-file" class="btn-ghost">Add file…</button>
+                <button id="inst-browse" class="btn-ghost">Find mods</button>
+              </div>
+              <div id="inst-update-status" class="text-xs text-muted mb-2"></div>
+              <div id="inst-mods" class="card divide-y divide-white/5"></div>
+            </div>
+
+            <!-- Right: status, places, snapshots -->
+            <aside class="space-y-4">
+              <div class="card p-5">
+                <div class="panel-title">Status</div>
+                <dl id="inst-status" class="status-list"></dl>
+              </div>
+              <div class="card p-2 grid grid-cols-3 gap-1">
+                <button class="place" data-drawer="files">Files</button>
+                <button class="place" data-drawer="worlds">Worlds</button>
+                <button class="place" data-drawer="logs">Logs</button>
+              </div>
+              <div class="card p-5">
+                <div class="flex items-center justify-between">
+                  <div class="panel-title mb-0">Snapshots</div>
+                  <button id="inst-snap-save" class="link">Save now</button>
+                </div>
+                <p class="text-xs text-muted mt-1 mb-3">Saved automatically before updates. Roll back if something breaks — worlds are never touched.</p>
+                <div id="inst-snaps" class="space-y-2"></div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- Mods -->
+        <section class="view" id="view-mods">
+          <div class="flex items-center justify-between mb-6">
+            <div>
+              <h1 class="text-2xl font-semibold">Mods</h1>
+              <p class="text-sm text-muted mt-1">Browse Modrinth and install mods into an instance. Required dependencies install automatically.</p>
+            </div>
+            <label class="flex items-center gap-2 text-xs text-muted">Instance
+              <select id="mods-instance" class="input py-1.5"></select>
+            </label>
+          </div>
+
+          <div id="mods-no-instance" class="card p-8 text-center hidden">
+            <div class="text-sm font-medium">No instance yet</div>
+            <p class="text-sm text-muted mt-1">Create an instance first. The mod loader is picked for you when you install a mod.</p>
+          </div>
+
+          <div id="mods-panel">
+            <div class="flex items-center gap-3 mb-4">
+              <div class="tabs">
+                <button type="button" class="tab active" data-mods-tab="installed">Installed <span id="mods-count" class="text-muted"></span></button>
+                <button type="button" class="tab" data-mods-tab="browse">Browse</button>
+              </div>
+              <input id="mods-search" class="input flex-1 hidden" placeholder="Search mods on Modrinth…" autocomplete="off">
+              <div id="mods-installed-actions" class="flex gap-2 ml-auto">
+                <button id="mods-add-file" class="btn-ghost">Add file…</button>
+                <button id="mods-check-updates" class="btn-ghost">Check for updates</button>
+                <button id="mods-update-all" class="btn-primary hidden"></button>
+              </div>
+            </div>
+            <div id="mods-list" class="card divide-y divide-white/5"></div>
+            <div id="mods-results" class="shelf hidden"></div>
+            <div class="flex justify-center mt-4"><button id="mods-more" class="btn-ghost hidden">Load more</button></div>
+          </div>
+        </section>
+
+        <!-- Shaders, resource packs, datapacks -->
+        <section class="view" id="view-packs">
+          <div class="flex items-center justify-between mb-6">
+            <div>
+              <h1 class="text-2xl font-semibold">Shaders &amp; packs</h1>
+              <p id="extras-intro" class="text-sm text-muted mt-1 max-w-xl"></p>
+            </div>
+            <label class="flex items-center gap-2 text-xs text-muted">Instance
+              <select id="extras-instance" class="input py-1.5"></select>
+            </label>
+          </div>
+
+          <div class="flex items-center gap-3 mb-4">
+            <div class="tabs">
+              <button type="button" class="tab active" data-packs-kind="shader">Shaders</button>
+              <button type="button" class="tab" data-packs-kind="resourcepack">Resource packs</button>
+              <button type="button" class="tab" data-packs-kind="datapack">Datapacks</button>
+            </div>
+            <label id="extras-target-wrap" class="flex items-center gap-2 text-xs text-muted hidden">Showing
+              <select id="extras-target" class="input py-1.5"></select>
+            </label>
+          </div>
+
+          <div class="panel-title">Installed</div>
+          <div id="extras-installed" class="card divide-y divide-white/5 mb-8"></div>
+
+          <div class="flex items-center gap-3 mb-3">
+            <div class="panel-title mb-0">Find more</div>
+            <input id="extras-search" class="input flex-1" placeholder="Search Modrinth…" autocomplete="off">
+          </div>
+          <div id="extras-results" class="shelf"></div>
+          <div class="flex justify-center mt-4"><button id="extras-results-more" class="btn-ghost hidden">Load more</button></div>
+        </section>
+
+        <!-- Modpacks -->
+        <section class="view" id="view-modpacks">
+          <div class="flex items-center justify-between mb-6">
+            <div>
+              <h1 class="text-2xl font-semibold">Modpacks</h1>
+              <p class="text-sm text-muted mt-1">Install a modpack from Modrinth as a new instance, and keep it up to date.</p>
+            </div>
+            <button id="modpack-import" class="btn-ghost">Import .mrpack…</button>
+          </div>
+
+          <div id="installed-packs-wrap" class="mb-8 hidden">
+            <h2 class="text-base font-semibold mb-3">Installed modpacks</h2>
+            <div id="installed-packs" class="card divide-y divide-white/5"></div>
+          </div>
+
+          <h2 class="text-base font-semibold mb-3">Browse</h2>
+          <input id="packs-search" class="input w-full mb-4" placeholder="Search modpacks on Modrinth…" autocomplete="off">
+          <div id="packs-results" class="shelf"></div>
+          <div class="flex justify-center mt-4"><button id="packs-more" class="btn-ghost hidden">Load more</button></div>
+        </section>
+
+        <!-- Bedrock: play -->
+        <section class="view" id="view-bedrock">
+          <div class="hero hero-bedrock">
+            <div class="text-[11px] uppercase tracking-[.18em] text-ember-200/80 font-semibold">Minecraft: Bedrock Edition</div>
+            <h1 class="text-4xl font-semibold tracking-tight mt-2">Bedrock</h1>
+            <div id="bedrock-chips" class="flex items-center gap-2 mt-3"></div>
+            <div class="flex items-center gap-4 mt-8">
+              <button id="bedrock-play" class="btn-primary btn-fire btn-lg">Play</button>
+              <button id="bedrock-open" class="btn-ghost">Open game folder</button>
+            </div>
+          </div>
+
+          <div id="bedrock-missing" class="card p-6 mt-6 hidden">
+            <div class="panel-title">Bedrock isn't set up here yet</div>
+            <p id="bedrock-missing-text" class="text-sm text-slate-300"></p>
+            <div class="flex gap-2 mt-4">
+              <button id="bedrock-choose" class="btn-ghost">Choose Bedrock's folder…</button>
+              <button id="bedrock-recheck" class="btn-ghost">Check again</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4 mt-6">
+            <button class="card p-5 text-left hover:border-ember-400/40 transition" data-goto="bedrock-worlds">
+              <div class="panel-title">Worlds</div>
+              <div id="bedrock-world-count" class="text-2xl font-semibold">—</div>
+              <div class="text-xs text-muted mt-1">Back up, roll back, import and share .mcworld files</div>
+            </button>
+            <button class="card p-5 text-left hover:border-ember-400/40 transition" data-goto="bedrock-addons">
+              <div class="panel-title">Add-ons</div>
+              <div id="bedrock-pack-count" class="text-2xl font-semibold">—</div>
+              <div class="text-xs text-muted mt-1">Install .mcpack and .mcaddon files in one click</div>
+            </button>
+          </div>
+          <p class="text-xs text-muted mt-4">Hearth doesn't download Bedrock — you need your own copy (Microsoft Store / Xbox app on Windows, mcpelauncher on Linux).</p>
+        </section>
+
+        <!-- Bedrock: worlds -->
+        <section class="view" id="view-bedrock-worlds">
+          <div class="flex items-center justify-between mb-6">
+            <div>
+              <h1 class="text-2xl font-semibold">Bedrock worlds</h1>
+              <p class="text-sm text-muted mt-1">Back up a world before trying something risky, and roll back if it goes wrong.</p>
+            </div>
+            <button id="bedrock-import" class="btn-primary">Import .mcworld…</button>
+          </div>
+          <div id="bedrock-worlds" class="card divide-y divide-white/5"></div>
+        </section>
+
+        <!-- Bedrock: add-ons -->
+        <section class="view" id="view-bedrock-addons">
+          <div class="flex items-center justify-between mb-6">
+            <div>
+              <h1 class="text-2xl font-semibold">Bedrock add-ons</h1>
+              <p class="text-sm text-muted mt-1">Resource packs, behavior packs, skins and world templates. Turn them on per world inside the game.</p>
+            </div>
+            <button id="bedrock-add-addon" class="btn-primary">Add add-on…</button>
+          </div>
+          <div id="bedrock-packs" class="card divide-y divide-white/5"></div>
+        </section>
+
+        <!-- Settings -->
+        <section class="view" id="view-settings">
+          <h1 class="text-2xl font-semibold mb-6">Settings</h1>
+          <div class="card divide-y divide-white/5 max-w-2xl">
+            <div class="setting">
+              <div>
+                <div class="setting-title">Memory</div>
+                <div class="setting-hint">How much RAM Minecraft may use. 4 GB suits vanilla.</div>
+              </div>
+              <div class="flex items-center gap-3">
+                <input id="memory" type="range" min="1" max="16" step="1" class="w-40 accent-ember-400">
+                <span id="memory-label" class="text-sm w-12 text-right tabular-nums"></span>
+              </div>
+            </div>
+            <div class="setting">
+              <div>
+                <div class="setting-title">Java</div>
+                <div class="setting-hint">Leave empty to download the right Java for each version automatically (Java 8 for old versions, 17/21/25 for newer).</div>
+              </div>
+              <input id="java-path" class="input w-64" placeholder="Automatic" spellcheck="false">
+            </div>
+            <div class="setting">
+              <div>
+                <div class="setting-title">Hide launcher while playing</div>
+                <div class="setting-hint">The launcher comes back when the game closes.</div>
+              </div>
+              <input id="close-on-launch" type="checkbox" class="toggle">
+            </div>
+            <div class="setting">
+              <div>
+                <div class="setting-title">Discord status</div>
+                <div class="setting-hint">Shows "Playing Hearth" on your Discord profile, with what you're doing and for how long.</div>
+              </div>
+              <input id="discord-status" type="checkbox" class="toggle">
+            </div>
+            <div class="setting">
+              <div>
+                <div class="setting-title">Show which server I'm on</div>
+                <div class="setting-hint">Public server names only — home, LAN and Tailscale addresses always show as "a server".</div>
+              </div>
+              <input id="discord-server" type="checkbox" class="toggle">
+            </div>
+            <div class="setting">
+              <div>
+                <div class="setting-title">Game files</div>
+                <div id="game-root" class="setting-hint break-all"></div>
+              </div>
+              <button id="open-root" class="btn-ghost">Open folder</button>
+              <button id="open-log" class="btn-ghost">Open log file</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Console -->
+      <div class="console">
+        <div class="flex items-center justify-between px-10 py-2">
+          <button id="console-toggle" class="text-xs text-muted hover:text-white">▸ Console</button>
+          <div class="flex items-center gap-4">
+            <div id="task" class="flex items-center gap-3 hidden">
+              <span id="task-label" class="text-xs text-slate-300"></span>
+              <div class="progress-track w-40"><div id="task-bar" class="progress-bar"></div></div>
+            </div>
+            <button id="console-clear" class="text-xs text-muted hover:text-white hidden">Clear</button>
+          </div>
+        </div>
+        <pre id="console-output" class="console-output hidden"></pre>
+      </div>
+    </main>
+  </div>
+
+  <!-- New / edit instance -->
+  <dialog id="instance-dialog" class="dialog">
+    <form method="dialog" id="instance-form" class="flex flex-col h-full">
+      <h2 id="dialog-title" class="text-lg font-semibold">New instance</h2>
+
+      <label class="block text-xs text-muted mt-5 mb-2" for="instance-name">Name</label>
+      <input id="instance-name" class="input" maxlength="40" required autocomplete="off">
+
+      <div class="flex items-center justify-between mt-5 mb-2">
+        <span class="text-xs text-muted">Minecraft version</span>
+        <span id="version-selected" class="text-xs text-ember-300"></span>
+      </div>
+      <div class="flex gap-2">
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab active" data-filter="release">Releases</button>
+          <button type="button" class="tab" data-filter="snapshot">Snapshots</button>
+          <button type="button" class="tab" data-filter="old">Beta &amp; Alpha</button>
+        </div>
+        <input id="version-search" class="input flex-1" placeholder="Search, e.g. 1.8.9" autocomplete="off">
+      </div>
+      <div id="version-list" class="version-list"></div>
+
+      <div class="flex items-center justify-between mt-5 mb-2">
+        <span class="text-xs text-muted">Mod loader</span>
+        <span id="loader-note" class="text-xs text-muted"></span>
+      </div>
+      <div class="flex gap-2">
+        <div class="tabs" id="loader-tabs">
+          <button type="button" class="tab active" data-loader="">Auto</button>
+          <button type="button" class="tab" data-loader="fabric">Fabric</button>
+          <button type="button" class="tab" data-loader="quilt">Quilt</button>
+          <button type="button" class="tab" data-loader="forge">Forge</button>
+          <button type="button" class="tab" data-loader="neoforge">NeoForge</button>
+        </div>
+        <select id="loader-version" class="input flex-1" disabled></select>
+      </div>
+
+      <div class="flex justify-end gap-3 mt-5">
+        <button type="button" id="dialog-cancel" class="btn-ghost">Cancel</button>
+        <button type="submit" id="dialog-save" class="btn-primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Files / worlds / logs of one instance -->
+  <dialog id="drawer" class="dialog drawer">
+    <div class="flex items-center justify-between mb-4">
+      <h2 id="drawer-title" class="text-lg font-semibold">Files</h2>
+      <button type="button" id="drawer-close" class="btn-icon">Close</button>
+    </div>
+
+    <div data-inst-pane="files" class="hidden">
+      <div class="flex items-center gap-2 mb-3">
+        <div id="inst-crumbs" class="flex-1 flex items-center gap-1 text-sm min-w-0"></div>
+        <button id="inst-files-refresh" class="btn-ghost">Refresh</button>
+        <button id="inst-files-open" class="btn-ghost">Open in file manager</button>
+      </div>
+      <div class="card drawer-scroll">
+        <div class="file-head"><span>Name</span><span>Size</span><span>Modified</span><span></span></div>
+        <div id="inst-files" class="divide-y divide-white/5"></div>
+      </div>
+    </div>
+
+    <div data-inst-pane="worlds" class="hidden">
+      <div class="flex justify-end mb-3"><button id="inst-saves-open" class="btn-ghost">Open saves folder</button></div>
+      <div id="inst-worlds" class="card divide-y divide-white/5 drawer-scroll"></div>
+    </div>
+
+    <div data-inst-pane="logs" class="hidden">
+      <div class="flex items-center gap-2 mb-3">
+        <span id="inst-log-meta" class="flex-1 text-xs text-muted"></span>
+        <button id="inst-log-refresh" class="btn-ghost">Refresh</button>
+        <button id="inst-log-open" class="btn-ghost">Open logs folder</button>
+      </div>
+      <pre id="inst-log" class="card log-view"></pre>
+    </div>
+  </dialog>
+
+  <!-- Accounts -->
+  <dialog id="accounts-dialog" class="dialog dialog-sm">
+    <div class="flex items-center justify-between">
+      <h2 class="text-lg font-semibold">Accounts <span id="accounts-count" class="text-xs text-muted font-normal ml-1"></span></h2>
+      <button type="button" id="accounts-close" class="btn-icon">Close</button>
+    </div>
+    <div id="accounts-list" class="place-list mt-4"></div>
+
+    <div class="panel-title mt-5">Microsoft</div>
+    <button type="button" id="accounts-add-ms" class="btn-primary w-full">Add Microsoft account</button>
+
+    <div class="panel-title mt-5">Offline</div>
+    <div class="flex gap-2">
+      <input id="accounts-offline-name" class="input flex-1 min-w-0" maxlength="16" placeholder="Any name, e.g. Steve_2" autocomplete="off" spellcheck="false">
+      <button type="button" id="accounts-add-offline" class="btn-ghost">Add offline</button>
+    </div>
+    <p id="accounts-offline-note" class="text-[11px] text-muted mt-1.5"></p>
+  </dialog>
+
+  <!-- Pick where something gets installed -->
+  <dialog id="place-dialog" class="dialog dialog-sm">
+    <div class="flex items-center gap-3">
+      <div id="place-icon"></div>
+      <div class="min-w-0">
+        <h2 id="place-title" class="text-lg font-semibold truncate">Add</h2>
+        <p id="place-sub" class="text-xs text-muted"></p>
+      </div>
+    </div>
+    <div class="panel-title mt-5">Instance</div>
+    <div id="place-instances" class="place-list"></div>
+    <div id="place-world-wrap" class="hidden">
+      <div class="panel-title mt-4">World</div>
+      <select id="place-world" class="input w-full"></select>
+      <p id="place-world-hint" class="text-[11px] text-muted mt-1.5"></p>
+    </div>
+    <div class="flex justify-end gap-3 mt-5">
+      <button type="button" id="place-cancel" class="btn-ghost">Cancel</button>
+      <button type="button" id="place-ok" class="btn-primary">Add</button>
+    </div>
+  </dialog>
+
+  <!-- New instance: choose how -->
+  <dialog id="choice-dialog" class="dialog dialog-sm">
+    <div class="flex items-center justify-between">
+      <h2 class="text-lg font-semibold">New instance</h2>
+      <button type="button" id="choice-close" class="btn-icon">Close</button>
+    </div>
+    <p class="text-sm text-muted mt-1">How do you want to start?</p>
+    <div class="flex flex-col gap-3 mt-5">
+      <button type="button" class="choice" id="choice-custom">
+        <span class="choice-title">Custom</span>
+        <span class="choice-text">Pick a name and Minecraft version. Add mods later — the mod loader is set up for you.</span>
+      </button>
+      <button type="button" class="choice" id="choice-import">
+        <span class="choice-title">Import a pack file</span>
+        <span class="choice-text">Open a pack someone shared with you (.mrpack, exported from this launcher, Modrinth App, Prism and others).</span>
+      </button>
+      <button type="button" class="choice" id="choice-browse">
+        <span class="choice-title">Browse modpacks</span>
+        <span class="choice-text">Find a ready-made modpack on Modrinth and install it in one click.</span>
+      </button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast"></div>
+  <script src="./renderer.js"></script>
+</body>
+</html>

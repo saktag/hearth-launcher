@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ember-50: #fff8ed;
+  --color-ember-100: #ffeed4;
+  --color-ember-200: #ffd9a8;
+  --color-ember-300: #ffbd70;
+  --color-ember-400: #ff9a3d;
+  --color-ember-500: #f97a1a;
+  --color-ember-600: #e05d0e;
+  --color-ember-700: #b9440f;
+  --color-ember-800: #933614;
+  --color-ember-900: #772f14;
+  --color-ember-950: #401507;
+  --color-ink: #110d0b;
+  --color-coal: #1c1714;
+  --color-ash: #2a231f;
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-pixel: var(--font-pixel-face), ui-monospace, monospace;
+}
+
+html { background: var(--color-ink); color: #f5ede6; scroll-behavior: smooth; }
+::selection { background: var(--color-ember-500); color: var(--color-ink); }
+
+/* Stepped pixel corners, same as the launcher. */
+.pixel { --s: 6px; clip-path: polygon(0 var(--s), var(--s) var(--s), var(--s) 0, calc(100% - var(--s)) 0, calc(100% - var(--s)) var(--s), 100% var(--s), 100% calc(100% - var(--s)), calc(100% - var(--s)) calc(100% - var(--s)), calc(100% - var(--s)) 100%, var(--s) 100%, var(--s) calc(100% - var(--s)), 0 calc(100% - var(--s))); }
+.pixel-sm { --s: 4px; }
+
+/* The main button: a flame that lifts when you point at it. */
+.btn-fire {
+  background: linear-gradient(180deg, var(--color-ember-400), var(--color-ember-600));
+  color: var(--color-ink);
+  box-shadow: inset 0 -4px 0 var(--color-ember-800), inset 0 2px 0 var(--color-ember-200);
+  transition: transform .12s, filter .12s;
+}
+.btn-fire:hover { transform: translateY(-2px); filter: brightness(1.08); }
+.btn-fire:active { transform: translateY(1px); box-shadow: inset 0 -1px 0 var(--color-ember-800); }
+
+/* Embers drifting up behind the hero. */
+.embers { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.embers i { position: absolute; bottom: -10px; width: 4px; height: 4px; background: var(--color-ember-400); opacity: 0; animation: rise linear infinite; box-shadow: 0 0 8px var(--color-ember-500); }
+@keyframes rise {
+  0% { transform: translate(0, 0); opacity: 0; }
+  10% { opacity: .9; }
+  100% { transform: translate(var(--drift), -520px); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .embers { display: none; } .btn-fire { transition: none; } }
+
+.glow { box-shadow: 0 0 0 1px #ffffff10, 0 30px 80px -20px #f97a1a55, 0 0 120px -30px #f97a1a66; }
+
+/* The pixel font draws "fi" as one joined letter that reads like "A". */
+.font-pixel { font-variant-ligatures: none; font-feature-settings: "liga" 0, "clig" 0; }
