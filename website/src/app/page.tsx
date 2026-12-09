@@ -1,5 +1,6 @@
 import { DownloadButton } from "@/components/DownloadButton";
 import { ChatButton, LiveChat } from "@/components/LiveChat";
+import { DownloadCount } from "@/components/DownloadCount";
 import { asset, downloads } from "@/site";
 import { launcherVersion } from "@/version";
 
@@ -148,7 +149,7 @@ export default function Home() {
         <section id="download" className="scroll-mt-20 border-y border-white/5 bg-[linear-gradient(180deg,#1c1714,#110d0b)]">
           <div className="mx-auto max-w-6xl px-6 py-20">
             <h2 className="font-pixel text-4xl font-bold text-ember-50">Download Hearth</h2>
-            <p className="mt-3 text-stone-400">{version ? `Version ${version} · ` : ""}Free for Windows, macOS and Linux.</p>
+            <p className="mt-3 text-stone-400">{version ? `Version ${version} · ` : ""}Free for Windows, macOS and Linux.<DownloadCount className="before:content-['_·_']" /></p>
             <div className="mt-10 grid gap-4 md:grid-cols-3">
               <DownloadCard title="Windows" items={["windows"]} note="Double-click to install. Hearth opens by itself when it's done." />
               <DownloadCard title="macOS" items={["macArm", "macIntel"]} note="Open the .dmg and drag Hearth into Applications. Not sure which Mac you have?  → About This Mac." />

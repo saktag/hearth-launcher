@@ -1,5 +1,5 @@
 /** The public "owner/repo" that holds only the finished installers (never the code). Set by the deploy workflow. */
-const DOWNLOADS_REPO = process.env.NEXT_PUBLIC_DOWNLOADS_REPO || "saktag/hearth";
+export const DOWNLOADS_REPO = process.env.NEXT_PUBLIC_DOWNLOADS_REPO || "saktag/hearth";
 export const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 const latest = (file: string) => `https://github.com/${DOWNLOADS_REPO}/releases/latest/download/${file}`;

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { downloads, type DownloadKey } from "@/site";
+import { DownloadCount } from "@/components/DownloadCount";
 
 type Guess = { key: DownloadKey; name: string } | null;
 
@@ -32,7 +33,7 @@ export function DownloadButton({ version }: { version: string }) {
         {d && os ? `Download for ${os.name}` : "Download Hearth"}
       </a>
       <p className="text-sm text-stone-400">
-        {version && <>Version {version} · </>}Free
+        {version && <>Version {version} · </>}Free<DownloadCount className="before:content-['_·_']" />
         {os?.key === "macArm" && (
           <> · Older Intel Mac? <a className="text-ember-300 underline-offset-4 hover:underline" href={downloads.macIntel.url}>Get the Intel version</a></>
         )}
