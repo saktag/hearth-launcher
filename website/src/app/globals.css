@@ -50,3 +50,15 @@ html { background: var(--color-ink); color: #f5ede6; scroll-behavior: smooth; }
 
 /* The pixel font draws "fi" as one joined letter that reads like "A". */
 .font-pixel { font-variant-ligatures: none; font-feature-settings: "liga" 0, "clig" 0; }
+
+/* Mod cards rising out of the fire: each column drifts upward forever, fading in and out. */
+.rising { mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 78%, transparent); }
+.rise-track { flex-direction: column; animation: rise-cards linear infinite; will-change: transform; }
+.rise-track:hover { animation-play-state: paused; }
+@keyframes rise-cards { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+.spark-card { box-shadow: 0 0 0 1px #ffffff0d; }
+.spark-card:hover { box-shadow: 0 0 0 1px #f97a1a66, 0 0 24px -6px #f97a1a88; }
+@media (prefers-reduced-motion: reduce) {
+  .rise-track { animation: none; }
+  .rising { height: auto; mask-image: none; }
+}

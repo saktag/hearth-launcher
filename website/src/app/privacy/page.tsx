@@ -70,6 +70,7 @@ export default function Privacy() {
         <ul className="mt-4 list-disc space-y-1.5 pl-6">
           <li>The site is hosted by GitHub Pages. GitHub may keep standard server logs, including IP addresses, to keep its service running and secure.</li>
           <li>The download counter asks GitHub how many times Hearth has been downloaded. It counts files, not people, and knows nothing about who downloaded them.</li>
+          <li>The “Sparks from the fire” section shows project pictures loaded from Modrinth's servers, which see your IP address like any website would.</li>
           <li>The site sets no cookies of its own and uses no analytics or advertising trackers.</li>
           {TAWK_WIDGET && (
             <li>

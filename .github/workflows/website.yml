@@ -11,6 +11,8 @@ on:
     paths: ["website/**"]
   workflow_call:
   workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * 1" # every Monday, for a fresh mix of mods in "Sparks from the fire"
 
 permissions:
   contents: read

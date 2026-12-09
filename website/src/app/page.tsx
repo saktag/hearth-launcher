@@ -1,6 +1,7 @@
 import { DownloadButton } from "@/components/DownloadButton";
 import { ChatButton, LiveChat } from "@/components/LiveChat";
 import { DownloadCount } from "@/components/DownloadCount";
+import { RisingMods } from "@/components/RisingMods";
 import { asset, downloads } from "@/site";
 import { launcherVersion } from "@/version";
 
@@ -62,7 +63,7 @@ function DownloadCard({ title, items, note }: { title: string; items: (keyof typ
   );
 }
 
-export default function Home() {
+export default async function Home() {
   const version = launcherVersion();
   const embers = Array.from({ length: 18 }, (_, i) => ({
     left: `${(i * 53) % 100}%`, delay: `${(i * 0.7) % 6}s`, dur: `${6 + ((i * 1.3) % 5)}s`, drift: `${((i * 37) % 80) - 40}px`,
@@ -122,6 +123,18 @@ export default function Home() {
               </div>
             ))}
           </div>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-6 py-16">
+          <div className="text-center">
+            <h2 className="font-pixel text-4xl font-bold text-ember-50">Sparks from the fire</h2>
+            <p className="mx-auto mt-3 max-w-2xl text-stone-400">
+              A handful of the thousands of mods, shaders, resource packs and datapacks you can add from inside Hearth —
+              each one a click away, with the right loader picked for you.
+            </p>
+          </div>
+          <div className="mt-10"><RisingMods /></div>
+          <p className="mt-4 text-center text-xs text-stone-500">Found through Modrinth. Point at a column to pause it.</p>
         </section>
 
         <section className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-16 lg:grid-cols-2">
