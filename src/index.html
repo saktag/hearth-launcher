@@ -56,6 +56,15 @@
 
     <!-- Content -->
     <main class="flex-1 min-w-0 flex flex-col">
+      <div id="update-bar" class="update-bar hidden">
+        <span class="update-spark" aria-hidden="true"></span>
+        <div class="flex-1 min-w-0">
+          <div class="font-semibold text-ember-100" id="update-title">A new Hearth is ready</div>
+          <div class="text-xs text-stone-400" id="update-text"></div>
+        </div>
+        <button id="update-go" class="btn-fire px-4 py-1.5 text-sm">Update now</button>
+        <button id="update-later" class="text-sm text-stone-400 hover:text-stone-200 px-2">Later</button>
+      </div>
       <div class="flex-1 overflow-y-auto px-10 py-8">
 
         <!-- Play -->

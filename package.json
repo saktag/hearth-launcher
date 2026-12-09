@@ -105,7 +105,8 @@
     }
   },
   "hearth": {
-    "discordClientId": "1580281287057473719"
+    "discordClientId": "1580281287057473719",
+    "updatesRepo": "saktag/hearth"
   },
   "homepage": "https://saktag.github.io/hearth"
 }

@@ -1598,6 +1598,41 @@ $("bedrock-add-addon").addEventListener("click", async () => {
   loadBedrockPacks();
 });
 
+// ---- Updates -----------------------------------------------------------------
+
+let pendingUpdate = null;
+
+async function checkForUpdate() {
+  const res = await api.updates.check();
+  if (!res.ok || !res.available) return;
+  if (localStorage.getItem("hearth.skipUpdate") === res.version && !pendingUpdate) return; // "Later" for this version
+  pendingUpdate = res;
+  $("update-title").textContent = `Hearth ${res.version} is ready`;
+  $("update-text").textContent = res.canInstall
+    ? `You have ${res.current}. Updating takes a minute — Hearth reopens by itself.`
+    : `You have ${res.current}. Download the new version and install it over this one — your instances stay.`;
+  $("update-go").textContent = res.canInstall ? "Update now" : "Download";
+  $("update-go").disabled = false;
+  $("update-bar").classList.remove("hidden");
+}
+
+$("update-go").addEventListener("click", async () => {
+  if (!pendingUpdate) return;
+  if (!pendingUpdate.canInstall) { api.updates.open(pendingUpdate.downloadUrl); return; }
+  $("update-go").disabled = true;
+  $("update-go").textContent = "Downloading…";
+  const res = await api.updates.install();
+  if (res.ok) { $("update-text").textContent = "Installing — Hearth will reopen in a moment."; return; }
+  toast(res.error || "Update failed", true);
+  $("update-go").disabled = false;
+  $("update-go").textContent = "Try again";
+});
+api.updates.onProgress(pct => { $("update-go").textContent = `Downloading ${pct}%`; });
+$("update-later").addEventListener("click", () => {
+  if (pendingUpdate) localStorage.setItem("hearth.skipUpdate", pendingUpdate.version);
+  $("update-bar").classList.add("hidden");
+});
+
 // ---- Startup ---------------------------------------------------------------
 
 (async function init() {
@@ -1622,4 +1657,6 @@ $("bedrock-add-addon").addEventListener("click", async () => {
     toast("Couldn't load Minecraft versions — are you online?", true);
   }
   render();
+  checkForUpdate();
+  setInterval(checkForUpdate, 6 * 60 * 60 * 1000); // and every 6 hours while open
 })();

@@ -66,3 +66,8 @@ jobs:
           name: Hearth ${{ github.ref_name }}
           body: Download Hearth from the website.
           files: files/*
+
+  website:
+    needs: publish
+    uses: ./.github/workflows/website.yml
+    secrets: inherit

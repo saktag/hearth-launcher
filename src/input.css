@@ -192,3 +192,10 @@
   .toast.show { @apply opacity-100 translate-y-0; }
   .toast.error { @apply border-red-400/40 text-red-200; }
 }
+
+/* "New version" bar at the top of the window. */
+@layer components {
+  .update-bar { @apply flex items-center gap-4 px-10 py-3 border-b border-ember-900/60; background: linear-gradient(90deg, #401507cc, #1c1714 70%); }
+  .update-spark { @apply block w-2 h-2 bg-ember-400; box-shadow: 0 0 10px #f97a1a; animation: spark-pulse 1.6s ease-in-out infinite; }
+}
+@keyframes spark-pulse { 50% { opacity: .35; } }

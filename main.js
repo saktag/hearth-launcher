@@ -15,6 +15,7 @@ const snapshots = require("./lib/snapshots");
 const bedrock = require("./lib/bedrock");
 const content = require("./lib/content");
 const { Presence, readGameLine, publicServerName } = require("./lib/discord");
+const { Updates } = require("./lib/updates");
 const DISCORD_CLIENT_ID = require("./package.json").hearth?.discordClientId || "";
 
 const paths = {
@@ -83,6 +84,22 @@ function createWindow() {
 }
 
 // ---- App / data -----------------------------------------------------------
+
+let updates;
+ipcMain.handle("updates:check", async () => {
+  try { return { ok: true, ...(await updates.check()) }; } catch (e) { writeLog(`Update check: ${e.message}`); return { ok: false, error: e.message }; }
+});
+ipcMain.handle("updates:install", async () => {
+  if (game) return { ok: false, error: "Close Minecraft first, then update." };
+  try {
+    await updates.install(pct => send("updates:progress", pct));
+    setTimeout(() => app.quit(), 500); // the new version starts by itself
+    return { ok: true };
+  } catch (e) { writeLog(`Update failed: ${e.message}`); return { ok: false, error: e.message }; }
+});
+ipcMain.handle("updates:open", (_e, url) => {
+  if (/^https:\/\/github\.com\/saktag\/hearth\//.test(String(url))) shell.openExternal(url);
+});
 
 ipcMain.handle("app:open-log", async () => {
   if (!fs.existsSync(logFile())) writeLog("Log opened.");
@@ -685,6 +702,8 @@ function addPlayTime(instanceId, ms) {
 // ---- Lifecycle -------------------------------------------------------------
 
 app.whenReady().then(() => {
+  updates = new Updates({ currentVersion: (!app.isPackaged && process.env.HEARTH_FAKE_VERSION) || app.getVersion(), // fake version: testing from source only
+    packaged: app.isPackaged, log: writeLog });
   writeLog(`Hearth ${app.getVersion()} starting on ${process.platform} ${os.release()} (${process.arch})`);
   store = new Store(paths.store());
   account = new Accounts(path.join(app.getPath("userData"), "accounts"), paths.token());

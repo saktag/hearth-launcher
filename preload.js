@@ -6,6 +6,12 @@ const listen = channel => callback => ipcRenderer.on(channel, (_event, data) => 
 contextBridge.exposeInMainWorld("launcher", {
   info: () => invoke("app:info"),
   openLog: () => invoke("app:open-log"),
+  updates: {
+    check: () => invoke("updates:check"),
+    install: () => invoke("updates:install"),
+    open: url => invoke("updates:open", url),
+    onProgress: listen("updates:progress")
+  },
 
   getState: () => invoke("store:get"),
   saveSettings: patch => invoke("settings:save", patch),
