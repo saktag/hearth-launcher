@@ -46,6 +46,24 @@ function Shot({ src, alt, className = "" }: { src: string; alt: string; classNam
   );
 }
 
+function Clip({ src, label, className = "", poster }: { src: string; label: string; className?: string; poster?: string }) {
+  return (
+    <div className={`pixel glow overflow-hidden bg-coal ${className}`}>
+      <div className="flex gap-1.5 bg-ash px-3 py-2" aria-hidden="true">
+        <i className="h-2.5 w-2.5 bg-ember-500" /><i className="h-2.5 w-2.5 bg-stone-600" /><i className="h-2.5 w-2.5 bg-stone-600" />
+      </div>
+      <video className="block h-auto w-full" src={asset(src)} poster={poster ? asset(poster) : undefined} autoPlay muted loop playsInline preload="metadata" aria-label={label} />
+    </div>
+  );
+}
+
+const fresh = [
+  { clip: "/media/jump.mp4", title: "Jump back in", text: "Your recent worlds and servers wait on Home. One click and Minecraft opens straight into them — no menus." },
+  { clip: "/media/friends.mp4", title: "Play with friends", text: "Host your world and send the invite Hearth copies for you. Friends join from anywhere: no server to rent, no IP address." },
+  { clip: "/media/boost.mp4", title: "Boost FPS", text: "On an older PC? Hearth spots it and adds free FPS mods like Sodium, with lighter settings. A snapshot is saved first." },
+  { clip: "/media/mods.mp4", title: "Popular mods, ready", text: "A fresh instance shows the most popular mods for its Minecraft version, each one a click away." },
+];
+
 function DownloadCard({ title, items, note }: { title: string; items: (keyof typeof downloads)[]; note: string }) {
   return (
     <div className="pixel flex flex-col gap-4 bg-coal p-6">
@@ -79,6 +97,7 @@ export default async function Home() {
             <span className="font-pixel text-xl font-bold">Hearth</span>
           </a>
           <div className="ml-auto flex items-center gap-5 text-sm text-stone-300">
+            <a className="hidden hover:text-ember-300 sm:inline" href="#new">What&apos;s new</a>
             <a className="hidden hover:text-ember-300 sm:inline" href="#features">Features</a>
             <a className="hidden hover:text-ember-300 sm:inline" href="#faq">Help</a>
             <a className="hidden hover:text-ember-300 sm:inline" href="#team">Team</a>
@@ -97,17 +116,52 @@ export default async function Home() {
           </div>
           <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-6 pb-20 pt-16 lg:grid-cols-[1fr_1.15fr] lg:pt-24">
             <div className="text-center sm:text-left">
+              <a href="#new" className="pixel pixel-sm mb-5 inline-flex items-center gap-2 bg-ash px-3 py-1.5 text-sm text-ember-200 transition-colors hover:bg-stone-700">
+                <span className="bg-ember-500 px-1.5 font-pixel text-xs text-ink">NEW</span> Hearth 2.7 is here — see what&apos;s new
+              </a>
               <p className="mb-4 font-pixel text-sm uppercase tracking-[0.2em] text-ember-400">Minecraft launcher</p>
               <h1 className="font-pixel text-5xl font-bold leading-[1.05] text-ember-50 sm:text-6xl">
-                Pull up a chair.<br /><span className="text-ember-400">We'll handle the mods.</span>
+                Pull up a seat.<br /><span className="text-ember-400">We&apos;ll handle the mods.</span>
               </h1>
               <p className="mt-6 max-w-xl text-lg text-stone-300">
-                Hearth picks the mod loader for you, updates every mod in one click, and saves a snapshot before anything
-                changes. Java and Bedrock, in one warm little launcher.
+                Hearth picks the mod loader for you, gets you back into your worlds in one click, and makes older PCs run
+                smoother. Java and Bedrock, in one warm little launcher.
               </p>
               <div className="mt-8"><DownloadButton version={version} /></div>
             </div>
-            <Shot src="/shots/instance.webp" alt="Hearth showing a Cozy Survival instance with 37 mods and one update ready" />
+            <Clip src="/media/hero-home.mp4" poster="/shots/home-2.7.webp" label="Hearth 2.7's Home: a pixel campfire under the stars, recent worlds and your instances" />
+          </div>
+        </section>
+
+        <section id="new" className="scroll-mt-20 border-y border-white/5 bg-[radial-gradient(ellipse_at_50%_0%,#f97a1a22,transparent_55%),linear-gradient(180deg,#110d0b,#16110f)]">
+          <div className="mx-auto max-w-6xl px-6 py-20">
+            <p className="font-pixel text-sm uppercase tracking-[0.2em] text-ember-400">New in 2.7</p>
+            <h2 className="mt-2 font-pixel text-4xl font-bold text-ember-50 sm:text-5xl">We lit a fire under it</h2>
+            <p className="mt-3 max-w-2xl text-stone-400">
+              A warmer Home with a living campfire, one-click ways back into your game, and help for older PCs.
+              Already have Hearth? It updates itself — just open it.
+            </p>
+            <div className="pixel glow mt-10 overflow-hidden bg-coal">
+              <video className="block h-auto w-full" src={asset("/media/trailer-2.7.mp4")} poster={asset("/media/trailer-poster.jpg")} controls playsInline preload="none" aria-label="Hearth 2.7 trailer, 40 seconds" />
+            </div>
+            <div className="mt-12 grid gap-6 md:grid-cols-2">
+              {fresh.map(f => (
+                <div key={f.title} className="pixel flex flex-col bg-coal">
+                  <video className="block aspect-[16/10] w-full bg-ink object-cover" src={asset(f.clip)} autoPlay muted loop playsInline preload="metadata" aria-label={`${f.title} in Hearth`} />
+                  <div className="p-6">
+                    <h3 className="font-pixel text-2xl text-ember-100">{f.title}</h3>
+                    <p className="mt-2 text-stone-400">{f.text}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-6 grid items-center gap-8 lg:grid-cols-[1.4fr_1fr]">
+              <Clip src="/media/instances.mp4" label="Instances shown as stone panels with their own Play buttons" />
+              <div>
+                <h3 className="font-pixel text-2xl text-ember-100">A fresh, warmer look</h3>
+                <p className="mt-2 text-stone-400">Pixel icons, stone panels, and instance cards with a real Play button. Edit and Delete stay out of the way until you need them.</p>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -149,7 +203,7 @@ export default async function Home() {
         </section>
 
         <section className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-16 lg:grid-cols-2">
-          <div className="lg:order-2"><Shot src="/shots/play.webp" alt="Hearth's home screen with the selected instance and recent instances" /></div>
+          <div className="lg:order-2"><Shot src="/shots/home-2.7.webp" alt="Hearth's Home: the selected instance under a pixel night sky, recent worlds and your instances" /></div>
           <div>
             <h2 className="font-pixel text-3xl font-bold text-ember-50">Your instances, around the fire</h2>
             <p className="mt-4 text-stone-300">

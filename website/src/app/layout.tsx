@@ -15,9 +15,9 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "Hearth",
-    title: "Hearth — pull up a chair, we'll handle the mods",
-    description: "A free Minecraft launcher that picks your mod loader, updates every mod in one click and backs up before every change. Windows, macOS and Linux.",
-    images: [{ url: "og.png", width: 1200, height: 630, alt: "Hearth — a pixel fireplace and the words: Pull up a chair. We'll handle the mods." }],
+    title: "Hearth 2.7 — pull up a seat, we'll handle the mods",
+    description: "A free Minecraft launcher: one click back into your worlds, play with friends without a server, and smoother FPS on older PCs. Windows, macOS and Linux.",
+    images: [{ url: "og.png", width: 1200, height: 630, alt: "A 3D pixel fireplace with a bright fire and the words Hearth 2.7" }],
   },
   twitter: { card: "summary_large_image" },
 };
