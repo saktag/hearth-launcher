@@ -564,6 +564,7 @@ function renderStatus() {
     ["Minecraft", inst.version],
     ["Loader", inst.loader?.type ? `${loaderText(inst)} ${inst.loader.version ? shortLoaderVersion(inst) : "(latest)"}` : "Vanilla"],
     ["Java", st?.java ? `Java ${st.java}${state.settings.javaPath ? " (custom)" : " · auto"}` : "—"],
+    ["Memory", `${inst.memoryGb || state.settings.memoryGb} GB${inst.memoryGb ? " · Boost" : ""}`],
     ["Mods", st ? String(st.mods) : "—"],
     ["Worlds", st ? String(st.worlds) : "—"],
     ["Play time", playLabel(inst)],
@@ -572,6 +573,8 @@ function renderStatus() {
   const dl = $("inst-status");
   dl.replaceChildren();
   for (const [k, v] of rows) dl.append(el("dt", "", k), el("dd", "", v));
+
+  renderPerf();
 
   const list = $("inst-snaps");
   list.replaceChildren();
@@ -613,6 +616,58 @@ $("inst-snap-save").addEventListener("click", async () => {
   const r = await api.createSnapshot(page.id, `Saved by hand`);
   if (!r.ok) return toast(r.error, true);
   toast("Snapshot saved");
+  loadStatus();
+});
+
+// Performance (Low-end PC mode)
+let pcInfo = null;
+api.detectPC().then(r => { if (r.ok) { pcInfo = r.pc; renderPerf(); } });
+
+function renderPerf() {
+  const inst = pageInstance();
+  if (!inst) return;
+  const chip = $("perf-tier");
+  if (pcInfo) {
+    chip.textContent = pcInfo.label;
+    chip.dataset.tier = pcInfo.tier;
+    chip.classList.remove("hidden");
+    $("perf-pc").textContent = `${pcInfo.gpu} · ${pcInfo.ramGb} GB RAM · ${pcInfo.threads} threads`;
+  }
+  const b = inst.boost;
+  const done = $("perf-done");
+  done.classList.toggle("hidden", !b);
+  $("perf-text").classList.toggle("hidden", Boolean(b));
+  $("perf-boost").textContent = b ? "Boost again" : "Boost FPS";
+  $("perf-boost").className = b ? "btn-ghost w-full mt-3" : "btn-primary btn-fire w-full mt-3";
+  if (!b) return;
+  done.replaceChildren(el("div", "text-ember-300 font-medium", `Boosted ${fmtDate(b.at)}`));
+  const ul = el("ul");
+  if (b.added.length) ul.append(el("li", "", `FPS mods: ${b.added.join(", ")}`));
+  for (const v of b.video) ul.append(el("li", "", v));
+  ul.append(el("li", "", `Memory: ${b.memoryGb} GB`));
+  done.append(ul);
+}
+
+$("perf-boost").addEventListener("click", async () => {
+  const inst = pageInstance();
+  if (!inst) return;
+  if (!inst.loader?.type && !confirm(`Boost "${inst.name}"?\n\nThis instance is vanilla. Boost adds the Fabric mod loader and FPS mods like Sodium. A snapshot is saved first, so you can roll back.`)) return;
+  const btn = $("perf-boost");
+  btn.disabled = true;
+  btn.textContent = "Boosting…";
+  const r = await api.boost(page.id);
+  btn.disabled = false;
+  if (!r.ok) { renderPerf(); return toast(r.error, true); }
+  applyState(r.state);
+  const parts = [];
+  if (r.added.length) parts.push(`added ${r.added.length} FPS mod${r.added.length === 1 ? "" : "s"}`);
+  if (r.video.length) parts.push("lighter video settings");
+  parts.push(`${r.memoryGb} GB memory`);
+  toast(`Boosted: ${parts.join(", ")}`);
+  if (r.offline) toast("Couldn't download the FPS mods: the internet is slow or down. Press Boost again in a minute.", true);
+  else if (!r.added.length && r.skipped.length) toast("No FPS mods exist for this Minecraft version, so only settings were changed.");
+  Object.assign(page, { mods: [], updates: [], checked: false });
+  await loadPageMods();
   loadStatus();
 });
 

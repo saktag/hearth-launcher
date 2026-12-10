@@ -14,6 +14,7 @@ const files = require("./lib/files");
 const snapshots = require("./lib/snapshots");
 const bedrock = require("./lib/bedrock");
 const content = require("./lib/content");
+const perf = require("./lib/perf");
 const { Presence, readGameLine, publicServerName } = require("./lib/discord");
 const { Updates } = require("./lib/updates");
 const DISCORD_CLIENT_ID = require("./package.json").hearth?.discordClientId || "";
@@ -276,6 +277,42 @@ ipcMain.handle("mods:tune-up", (_e, id) => task("Tune-up", id, async () => {
   if (!changed) snapshots.remove(paths.root(), id, snapshot.id);
   log(`Tune-up done: ${report.updated.length} updated, ${report.added.length} added, ${report.conflicts.length} conflicts, ${report.duplicates.length} duplicates.`);
   return { report, snapshotKept: changed > 0 };
+}));
+
+// ---- Low-end PC mode (Boost) -----------------------------------------------------
+
+ipcMain.handle("perf:detect", async () => {
+  try { return { ok: true, pc: await perf.detect(app) }; } catch (e) { return fail(e); }
+});
+
+// One click: FPS mods, lighter video settings for this PC, and the right memory. Snapshot first.
+ipcMain.handle("perf:boost", (_e, id) => task("Boosting FPS", id, async () => {
+  const instance = store.getInstance(id);
+  if (!instance) throw new Error("That instance no longer exists.");
+  const pc = await perf.detect(app);
+  const dir = paths.instance(id);
+  fs.mkdirSync(dir, { recursive: true });
+  const snapshot = autoSnapshot(id, "Before Boost");
+
+  const hadLoader = Boolean(instance.loader?.type);
+  const { added, skipped, offline } = await perf.addFpsMods(dir, { hadLoader }, async slug => {
+    send("launcher:progress", { label: `Boost: adding ${slug}` });
+    const project = await modrinth.getProject(slug);
+    if (!project) throw new Error("not on Modrinth");
+    return (await installModFor(id, project.id)).installed;
+  }, log);
+
+  const video = perf.applyVideo(dir, pc.tier);
+  const memoryGb = perf.recommendMemory(pc.ramGb, mods.countFiles(dir));
+  const loader = store.getInstance(id).loader?.type || null;
+  const before = instance.boost || { added: [], video: [] }; // "Boost again" adds to what earlier boosts did
+  const merge = (a, b) => [...new Set([...a, ...b])];
+  store.patchInstance(id, { memoryGb, boost: { at: Date.now(), tier: pc.tier, added: merge(before.added, added), video: merge(before.video, video), memoryGb } });
+
+  const changed = added.length || video.length;
+  if (!changed && snapshot) snapshots.remove(paths.root(), id, snapshot.id);
+  log(`Boost (${pc.label}): added ${added.join(", ") || "no mods"}; ${video.join(", ") || "video settings already light"}; memory ${memoryGb} GB.`);
+  return { added, skipped, offline, video, memoryGb, loader, loaderChanged: loader !== (instance.loader?.type || null), snapshotKept: Boolean(changed), pc, state: store.snapshot() };
 }));
 
 // ---- Snapshots -------------------------------------------------------------------

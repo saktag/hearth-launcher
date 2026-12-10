@@ -37,6 +37,8 @@ contextBridge.exposeInMainWorld("launcher", {
   listWorlds: id => invoke("worlds:list", id),
   latestLog: id => invoke("logs:latest", id),
   tuneUp: id => invoke("mods:tune-up", id),
+  detectPC: () => invoke("perf:detect"),
+  boost: id => invoke("perf:boost", id),
   content: {
     list: (id, kind, world) => invoke("content:list", id, kind, world),
     install: (id, kind, projectId, world) => invoke("content:install", id, kind, projectId, world),
