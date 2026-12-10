@@ -701,6 +701,20 @@ function addPlayTime(instanceId, ms) {
 
 // ---- Lifecycle -------------------------------------------------------------
 
+// Only one Hearth at a time: a double-click (or several) on the AppImage used to start
+// extra copies that each grabbed the Discord status and the data folder. A second copy
+// now just brings the open window to the front and quits.
+if (!app.requestSingleInstanceLock()) {
+  app.exit(0);
+} else {
+  app.on("second-instance", () => {
+    if (!win || win.isDestroyed()) return;
+    if (win.isMinimized()) win.restore();
+    win.show();
+    win.focus();
+  });
+}
+
 app.whenReady().then(() => {
   updates = new Updates({ currentVersion: (!app.isPackaged && process.env.HEARTH_FAKE_VERSION) || app.getVersion(), // fake version: testing from source only
     packaged: app.isPackaged, log: writeLog });
