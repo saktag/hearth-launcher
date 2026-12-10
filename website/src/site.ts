@@ -19,4 +19,4 @@ export const asset = (p: string) => `${BASE}${p}`;
  * Live chat (tawk.to, free). Paste the two parts of your widget link here:
  * from https://embed.tawk.to/AAAA/BBBB  →  "AAAA/BBBB". Empty = no chat on the site.
  */
-export const TAWK_WIDGET = process.env.NEXT_PUBLIC_TAWK_WIDGET || "";
+export const TAWK_WIDGET = process.env.NEXT_PUBLIC_TAWK_WIDGET || "6b19f165f0ea2143cbfb6ac2/1k9eldtdc";
