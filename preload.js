@@ -35,6 +35,7 @@ contextBridge.exposeInMainWorld("launcher", {
   listFiles: (id, rel) => invoke("files:list", id, rel),
   openPath: (id, rel) => invoke("files:open", id, rel),
   listWorlds: id => invoke("worlds:list", id),
+  listRecent: () => invoke("recent:list"),
   latestLog: id => invoke("logs:latest", id),
   tuneUp: id => invoke("mods:tune-up", id),
   detectPC: () => invoke("perf:detect"),
@@ -81,7 +82,14 @@ contextBridge.exposeInMainWorld("launcher", {
     remove: id => invoke("accounts:remove", id)
   },
 
-  launch: instanceId => invoke("game:launch", instanceId),
+  launch: (instanceId, opts) => invoke("game:launch", instanceId, opts),
+  friends: {
+    prepareHost: id => invoke("friends:prepare-host", id),
+    current: () => invoke("friends:current"),
+    copy: () => invoke("friends:copy"),
+    parse: text => invoke("friends:parse", text),
+    onShare: listen("friends:share")
+  },
 
   onLog: listen("launcher:log"),
   onProgress: listen("launcher:progress"),

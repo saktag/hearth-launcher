@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, dialog } = require("electron");
+const { app, BrowserWindow, ipcMain, shell, dialog, clipboard, Notification } = require("electron");
 const path = require("path");
 const os = require("os");
 const fs = require("fs");
@@ -11,10 +11,12 @@ const modrinth = require("./lib/modrinth");
 const mods = require("./lib/mods");
 const modpacks = require("./lib/modpacks");
 const files = require("./lib/files");
+const recent = require("./lib/recent");
 const snapshots = require("./lib/snapshots");
 const bedrock = require("./lib/bedrock");
 const content = require("./lib/content");
 const perf = require("./lib/perf");
+const friends = require("./lib/friends");
 const { Presence, readGameLine, publicServerName } = require("./lib/discord");
 const { Updates } = require("./lib/updates");
 const DISCORD_CLIENT_ID = require("./package.json").hearth?.discordClientId || "";
@@ -279,6 +281,50 @@ ipcMain.handle("mods:tune-up", (_e, id) => task("Tune-up", id, async () => {
   return { report, snapshotKept: changed > 0 };
 }));
 
+// ---- Play with friends ----------------------------------------------------------
+
+/** Adds the e4mc mod (it gives "Open to LAN" worlds a public address). Returns the new loader if it changed. */
+ipcMain.handle("friends:prepare-host", (_e, id) => task("Getting ready to host", id, async () => {
+  const instance = store.getInstance(id);
+  if (!instance) throw new Error("That instance no longer exists.");
+  const before = instance.loader?.type || null;
+  const project = await modrinth.getProject(friends.E4MC);
+  if (!project) throw new Error("Couldn't reach Modrinth. Check your internet and try again.");
+  try {
+    await installModFor(id, project.id);
+  } catch (e) {
+    if (/has no version|isn't a mod this launcher can load/.test(e.message)) {
+      throw new Error(`Hosting for friends works on Minecraft 1.18 and newer. This instance is ${instance.version}.`);
+    }
+    throw e;
+  }
+  const loader = store.getInstance(id).loader?.type || null;
+  return { loaderChanged: loader !== before ? loader : null, state: store.snapshot() };
+}));
+
+function shareWorld(address) {
+  if (game.share?.address === address) return;
+  const instance = store.getInstance(game.instanceId);
+  const invite = friends.inviteText({ address, version: instance?.version, loader: instance?.loader?.type ? loaders.LOADERS[instance.loader.type] : null });
+  game.share = { address, invite };
+  log(`Friends can join at ${address}`);
+  send("friends:share", game.share);
+  refreshPresence();
+  // The player is in the game, not looking at Hearth: copy the invite and say so.
+  clipboard.writeText(invite);
+  if (Notification.isSupported()) {
+    new Notification({ title: "Your world is open to friends", body: `Invite copied. Paste it to your friends.\n${address}` }).show();
+  }
+}
+
+ipcMain.handle("friends:current", () => game?.share || null);
+ipcMain.handle("friends:copy", () => {
+  if (!game?.share) return { ok: false };
+  clipboard.writeText(game.share.invite);
+  return { ok: true };
+});
+ipcMain.handle("friends:parse", (_e, text) => friends.parseInvite(text));
+
 // ---- Low-end PC mode (Boost) -----------------------------------------------------
 
 ipcMain.handle("perf:detect", async () => {
@@ -367,6 +413,9 @@ ipcMain.handle("files:open", async (_e, id, rel) => {
     const error = await shell.openPath(target);
     return error ? fail(new Error(error)) : { ok: true };
   } catch (e) { return fail(e); }
+});
+ipcMain.handle("recent:list", () => {
+  try { return { ok: true, items: recent.listRecent(path.join(paths.root(), "instances"), store.snapshot().instances) }; } catch (e) { return fail(e); }
 });
 ipcMain.handle("worlds:list", (_e, id) => {
   try { return { ok: true, worlds: files.listWorlds(paths.instance(id)) }; } catch (e) { return fail(e); }
@@ -482,7 +531,7 @@ ipcMain.handle("accounts:remove", (_e, id) => {
 
 // ---- Launch ----------------------------------------------------------------
 
-ipcMain.handle("game:launch", async (_e, instanceId) => {
+ipcMain.handle("game:launch", async (_e, instanceId, opts = {}) => {
   if (game) return fail("Minecraft is already running.");
   if (busy) return fail(`Please wait — ${busy.toLowerCase()} is still running.`);
   const instance = store.getInstance(instanceId);
@@ -498,6 +547,8 @@ ipcMain.handle("game:launch", async (_e, instanceId) => {
       root: paths.root(),
       instance,
       settings,
+      join: opts.join ? friends.parseInvite(opts.join) : null,
+      world: typeof opts.world === "string" ? opts.world : null,
       auth: await account.mclcAuth(),
       on: {
         log: line => { log(line); watchGameLine(line); },
@@ -505,6 +556,7 @@ ipcMain.handle("game:launch", async (_e, instanceId) => {
         exit: code => {
           if (!game?.child) return; // launch failed before the game started; handled below
           addPlayTime(game.instanceId, Date.now() - game.started);
+          if (game.share) send("friends:share", null);
           game = null;
           refreshPresence();
           send("launcher:state", { running: null, exitCode: code });
@@ -683,6 +735,9 @@ let bedrockSince = null;
 
 function watchGameLine(line) {
   if (!game) return;
+  const host = friends.readHostLine(String(line));
+  if (host?.address) shareWorld(host.address);
+  else if (host?.closed && game.share) { game.share = null; send("friends:share", null); refreshPresence(); }
   const where = readGameLine(String(line));
   if (where) { game.where = where; refreshPresence(); }
 }
@@ -698,7 +753,7 @@ function refreshPresence() {
     const w = game.where || { where: "menu" };
     let stateText = "In the menus";
     if (w.where === "singleplayer") stateText = "Singleplayer";
-    if (w.where === "lan") stateText = "Hosting a LAN world";
+    if (w.where === "lan") stateText = game.share ? "Hosting a world for friends" : "Hosting a LAN world";
     if (w.where === "server") {
       const name = settings.discordShowServer ? publicServerName(w.server) : null;
       stateText = name ? `On ${name}` : "On a server";

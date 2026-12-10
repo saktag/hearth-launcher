@@ -91,8 +91,10 @@ function timeAgo(ts) {
 const selected = () => state.instances.find(i => i.id === state.selectedId) || state.instances[0] || null;
 
 function applyState(next) {
+  const wasRunning = state.running;
   Object.assign(state, next);
   render();
+  if (wasRunning && !state.running) refreshRecent(); // new worlds or servers from that session
 }
 
 // ---- Navigation ------------------------------------------------------------
@@ -102,6 +104,7 @@ function showView(name) {
   currentView = name;
   document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === `view-${name}`));
   document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === name));
+  if (name === "play") refreshRecent();
   if (name === "mods") refreshMods();
   if (name === "modpacks" && !packsSearch.loaded) searchPacks();
   if (name === "packs") loadPacksView();
@@ -118,6 +121,8 @@ function render() {
   renderEdition();
   renderHero();
   renderQuickInstances();
+  renderRecent();
+  renderHomeBoost();
   renderInstanceList();
   renderAccount();
   renderModsInstancePicker();
@@ -165,6 +170,67 @@ function renderQuickInstances() {
   if (!recent.length) grid.append(el("p", "text-sm text-muted", "No instances yet — light your first one with New instance."));
 }
 
+// "Jump back in": recent worlds and saved servers, one click straight into the game.
+let recentItems = [];
+async function refreshRecent() {
+  const r = await api.listRecent();
+  recentItems = r.ok ? r.items : [];
+  renderRecent();
+}
+
+function renderRecent() {
+  const row = $("recent-row");
+  row.replaceChildren();
+  const items = recentItems.filter(i => state.instances.some(inst => inst.id === i.instanceId)).slice(0, 6);
+  $("recent-block").classList.toggle("hidden", !items.length);
+  for (const item of items) {
+    const inst = state.instances.find(i => i.id === item.instanceId);
+    const isServer = item.kind === "server";
+    // Minecraft names every server "Minecraft Server" unless the player renames it.
+    const title = isServer && /^Minecraft Server$/i.test(item.name) ? item.target.replace(/:25565$/, "") : item.name;
+    const tile = el("button", "recent px");
+    tile.disabled = Boolean(state.running);
+    const icon = el("img", "recent-icon px");
+    icon.src = item.icon || emblem(`${item.instanceId}:${item.target}`);
+    icon.alt = "";
+    const text = el("div", "min-w-0 flex-1");
+    text.append(
+      el("div", `recent-kind ${isServer ? "text-sky-300/80" : "text-emerald-300/80"}`, isServer ? "Server" : "World"),
+      el("div", "text-sm font-semibold truncate", title),
+      el("div", "text-xs text-muted truncate", inst.name)
+    );
+    tile.append(icon, text, el("span", "recent-go", "▶"));
+    tile.title = isServer ? `Join ${item.target} with ${inst.name}` : `Open "${item.name}" in ${inst.name}`;
+    tile.addEventListener("click", async () => {
+      if (state.running) return;
+      await select(inst.id);
+      launch(isServer ? { join: item.target } : { world: item.target });
+    });
+    row.append(tile);
+  }
+}
+
+// Home cards: Play with friends and Boost lead to the same tools on the instance page.
+function homeInstance() {
+  const inst = selected();
+  if (!inst) { toast("Make an instance first", true); return null; }
+  openInstance(inst.id);
+  return inst;
+}
+$("home-host").addEventListener("click", () => { if (homeInstance()) $("friends-host").click(); });
+$("home-join").addEventListener("click", () => { if (homeInstance()) $("friends-join").click(); });
+$("home-boost-go").addEventListener("click", () => { if (homeInstance()) $("perf-boost").click(); });
+
+function renderHomeBoost() {
+  const inst = selected();
+  const tier = typeof pcInfo !== "undefined" && pcInfo ? pcInfo.tier : null;
+  // Only suggest Boost where it helps: a low or mid-range PC and an instance not boosted yet.
+  const show = Boolean(inst && !inst.boost && (tier === "low" || tier === "medium"));
+  $("home-boost").classList.toggle("hidden", !show);
+  if (show) $("home-boost-text").textContent = `Your PC is ${tier === "low" ? "on the low end" : "mid-range"}${pcInfo.gpu ? ` (${pcInfo.gpu})` : ""}. Boost "${inst.name}" with free FPS mods and lighter settings. A snapshot is saved first.`;
+  $("home-boost-go").disabled = Boolean(state.running);
+}
+
 function renderInstanceList() {
   const list = $("instance-list");
   list.replaceChildren();
@@ -173,27 +239,43 @@ function renderInstanceList() {
     return;
   }
   for (const inst of state.instances) {
-    const row = el("div", `row ${inst.id === selected()?.id ? "selected" : ""}`);
+    const isSelected = inst.id === selected()?.id;
+    const row = el("div", `inst-row px ${isSelected ? "selected" : ""}`);
     const text = el("div", "flex-1 min-w-0");
-    text.append(el("div", "row-name text-sm font-medium truncate", inst.name));
-    const meta = el("div", "text-xs text-muted mt-0.5");
-    meta.append(`Minecraft ${inst.version} · `, el("span", typeClass(inst.versionType), TYPE_LABEL[inst.versionType] || inst.versionType),
-      ` · ${loaderText(inst)}${inst.modpack ? ` · Modpack ${inst.modpack.versionNumber || ""}` : ""} · ${timeAgo(inst.lastPlayed)}${inst.playTimeMs ? ` · ${playTime(inst.playTimeMs)} played` : ""}`);
-    text.append(meta);
+    const name = el("div", "flex items-center gap-2 min-w-0");
+    name.append(el("span", "text-[15px] font-semibold truncate", inst.name));
+    if (isSelected) name.append(el("span", "tier-chip bg-ember-400/15 text-ember-300", "Selected"));
+    const chips = el("div", "flex flex-wrap items-center gap-1.5 mt-1.5");
+    chips.append(el("span", "chip", `Minecraft ${inst.version}`));
+    if (inst.versionType !== "release") chips.append(el("span", `chip ${typeClass(inst.versionType)}`, TYPE_LABEL[inst.versionType] || inst.versionType));
+    chips.append(el("span", "chip", loaderText(inst)));
+    if (inst.modpack) chips.append(el("span", "chip", `Modpack ${inst.modpack.versionNumber || ""}`.trim()));
+    if (inst.boost) chips.append(el("span", "chip text-ember-300", "Boosted"));
+    const played = el("span", "text-xs text-muted ml-1", inst.playTimeMs ? `🔥 ${playTime(inst.playTimeMs)} · ${timeAgo(inst.lastPlayed)}` : timeAgo(inst.lastPlayed));
+    chips.append(played);
+    text.append(name, chips);
 
-    const actions = el("div", "flex items-center gap-1");
-    const action = (label, fn, extra = "") => {
-      const b = el("button", `btn-icon ${extra}`, label);
+    const actions = el("div", "flex items-center gap-2");
+    const button = (label, cls, fn, title) => {
+      const b = el("button", cls, label);
+      if (title) b.title = title;
       b.addEventListener("click", e => { e.stopPropagation(); fn(); });
       actions.append(b);
+      return b;
     };
-    action("Play", () => { select(inst.id); showView("play"); launch(); });
-    action("Open", () => openInstance(inst.id));
-    action("Edit", () => openDialog(inst));
-    action("Delete", () => removeInstance(inst), "btn-danger");
+    const tools = el("div", "inst-row-tools");
+    for (const [label, fn, extra] of [["Edit", () => openDialog(inst), ""], ["Delete", () => removeInstance(inst), "btn-danger"]]) {
+      const b = el("button", `btn-icon ${extra}`, label);
+      b.addEventListener("click", e => { e.stopPropagation(); fn(); });
+      tools.append(b);
+    }
+    actions.append(tools);
+    button("Open", "btn-ghost", () => openInstance(inst.id));
+    const play = button(state.running === inst.id ? "Running…" : "Play", "btn-primary btn-fire", () => { select(inst.id); showView("play"); launch(); });
+    play.disabled = Boolean(state.running);
 
-    row.append(badge(inst), text, actions);
-    row.classList.add("cursor-pointer", "hover:bg-white/[.02]");
+    const icon = badge(inst);
+    row.append(icon, text, actions);
     row.addEventListener("click", () => openInstance(inst.id));
     list.append(row);
   }
@@ -316,7 +398,7 @@ async function addOffline() {
 $("accounts-add-offline").addEventListener("click", addOffline);
 $("accounts-offline-name").addEventListener("keydown", e => { if (e.key === "Enter") addOffline(); });
 
-async function launch() {
+async function launch(opts) {
   const inst = selected();
   if (!inst || state.running) return;
   if (!state.account) { openAccounts(); return; }
@@ -326,12 +408,12 @@ async function launch() {
   setProgress({ label: "Starting…" });
   openConsole(true);
 
-  const result = await api.launch(inst.id);
+  const result = await api.launch(inst.id, opts);
   if (!result.ok) toast(result.error, true);
   else toast(`${inst.name} is starting`);
   applyState(await api.getState());
 }
-$("launch-button").addEventListener("click", launch);
+$("launch-button").addEventListener("click", () => launch());
 $("hero-edit").addEventListener("click", () => (selected() ? openInstance(selected().id) : $("choice-dialog").showModal()));
 
 function shortLoaderVersion(inst) {
@@ -575,6 +657,7 @@ function renderStatus() {
   for (const [k, v] of rows) dl.append(el("dt", "", k), el("dd", "", v));
 
   renderPerf();
+  renderFriends();
 
   const list = $("inst-snaps");
   list.replaceChildren();
@@ -619,9 +702,82 @@ $("inst-snap-save").addEventListener("click", async () => {
   loadStatus();
 });
 
+// Play with friends: host (e4mc gives the LAN world a public address) or join by invite
+let share = null; // { address, invite } while this PC's world is open to friends
+api.friends.current().then(s => { share = s; renderFriends(); });
+api.friends.onShare(s => {
+  share = s;
+  renderFriends();
+  if (s) toast("Your world is open to friends. The invite is copied: paste it to them.");
+});
+
+function renderFriends() {
+  const inst = pageInstance();
+  const live = Boolean(share && inst && state.running === inst.id);
+  $("friends-idle").classList.toggle("hidden", live);
+  $("friends-live").classList.toggle("hidden", !live);
+  if (live) $("friends-address").textContent = share.address;
+  $("friends-host").disabled = $("friends-join").disabled = Boolean(state.running);
+}
+
+$("friends-host").addEventListener("click", async () => {
+  const inst = pageInstance();
+  if (!inst) return;
+  if (!state.account) { openAccounts(); return; }
+  if (!inst.loader?.type && !confirm(`Host "${inst.name}" for friends?\n\nThis instance is vanilla. Hosting adds the Fabric mod loader and the free e4mc mod, which gives your world an address friends can join.`)) return;
+  const btn = $("friends-host");
+  btn.disabled = true;
+  btn.textContent = "Getting ready…";
+  const r = await api.friends.prepareHost(inst.id);
+  btn.textContent = "Host";
+  btn.disabled = false;
+  if (!r.ok) return toast(r.error, true);
+  applyState(r.state);
+  await select(inst.id);
+  await launch();
+  alert("Minecraft is starting.\n\n1. Open your world.\n2. Press Esc → Open to LAN → Start LAN World.\n3. Hearth copies the invite for you. Send it to your friends.\n\nFriends don't need any mods to join, just the same Minecraft version.");
+});
+
+$("friends-copy").addEventListener("click", async () => {
+  const r = await api.friends.copy();
+  toast(r.ok ? "Invite copied" : "Your world isn't open right now", !r.ok);
+});
+
+let joinTarget = null;
+$("friends-join").addEventListener("click", () => {
+  $("join-text").value = "";
+  $("join-info").textContent = "";
+  $("join-ok").disabled = true;
+  joinTarget = null;
+  $("join-dialog").showModal();
+  $("join-text").focus();
+});
+$("join-text").addEventListener("input", async () => {
+  const inst = pageInstance();
+  const parsed = await api.friends.parse($("join-text").value);
+  joinTarget = parsed;
+  const info = $("join-info");
+  $("join-ok").disabled = !parsed;
+  if (!parsed) { info.className = "text-xs mt-2 min-h-[1rem] text-muted"; info.textContent = $("join-text").value.trim() ? "That doesn't look like an invite or address." : ""; return; }
+  const mismatch = parsed.version && inst && parsed.version !== inst.version;
+  info.className = `text-xs mt-2 min-h-[1rem] ${mismatch ? "text-amber-200" : "text-slate-300"}`;
+  info.textContent = mismatch
+    ? `Your friend plays Minecraft ${parsed.version}, but this instance is ${inst.version}. Pick or make a ${parsed.version} instance, or joining will fail.`
+    : `Joining ${parsed.address}${parsed.version ? ` · Minecraft ${parsed.version}` : ""} with "${inst?.name}"`;
+});
+$("join-cancel").addEventListener("click", () => $("join-dialog").close());
+$("join-ok").addEventListener("click", async () => {
+  const inst = pageInstance();
+  if (!inst || !joinTarget) return;
+  $("join-dialog").close();
+  if (!state.account) { openAccounts(); return; }
+  await select(inst.id);
+  launch({ join: joinTarget.address });
+});
+
 // Performance (Low-end PC mode)
-let pcInfo = null;
-api.detectPC().then(r => { if (r.ok) { pcInfo = r.pc; renderPerf(); } });
+var pcInfo = null; // var: Home reads it before this line runs
+api.detectPC().then(r => { if (r.ok) { pcInfo = r.pc; renderPerf(); renderHomeBoost(); } });
 
 function renderPerf() {
   const inst = pageInstance();
@@ -793,7 +949,11 @@ function renderPageMods() {
   const mods = page.mods.filter(m => !q || m.title.toLowerCase().includes(q) || m.file.toLowerCase().includes(q));
   const list = $("inst-mods");
   if (!page.mods.length) {
-    list.replaceChildren(el("p", "empty", "No mods yet. Use Browse mods to find some — the mod loader is set up for you."));
+    const empty = el("div", "empty flex items-center justify-between gap-4");
+    const go = el("button", "btn-primary", "Browse popular mods");
+    go.addEventListener("click", () => $("inst-browse").click());
+    empty.append(el("span", "", "No mods yet. Add one and the mod loader is set up for you."), go);
+    list.replaceChildren(empty);
     return;
   }
   // Outdated mods first, so they're easy to spot.
@@ -985,6 +1145,7 @@ function setModsTab(tab) {
   $("mods-installed-actions").classList.toggle("hidden", tab !== "installed");
   $("mods-list").classList.toggle("hidden", tab !== "installed");
   $("mods-results").classList.toggle("hidden", tab !== "browse");
+  $("mods-popular").classList.toggle("hidden", tab !== "installed");
   $("mods-more").classList.add("hidden");
   refreshMods();
 }
@@ -1012,9 +1173,11 @@ function renderInstalledMods() {
   $("mods-update-all").textContent = `Update ${modsView.updates.length} mod${modsView.updates.length === 1 ? "" : "s"}`;
 
   if (!modsView.mods.length) {
-    list.append(el("p", "empty", "No mods yet. Open Browse to find some, or add .jar files you already have."));
+    list.append(el("p", "empty", "No mods yet. Pick one below, open Browse, or add .jar files you already have."));
+    renderPopularMods();
     return;
   }
+  renderPopularMods();
   modRows(list, modsView.mods, updates, modsView.instanceId, () => {
     modsView.updates = modsView.updates.filter(u => modsView.mods.some(m => m.file === u.file));
     refreshMods();
@@ -1059,6 +1222,52 @@ function modRows(list, mods, updates, instanceId, onChanged) {
   }
 }
 
+/** Install button handler for a Modrinth mod card: asks which instance, installs, refreshes. */
+function modInstaller(hit, inst, after) {
+  return async button => {
+    const place = await choosePlace(hit, "mod", inst.id);
+    if (!place) return;
+    button.disabled = true;
+    button.textContent = "Installing…";
+    const r = await api.installMod(place.instanceId, hit.project_id);
+    button.disabled = false;
+    button.textContent = "Add…";
+    if (!r.ok) return toast(r.error, true);
+    const what = r.installed.length > 1 ? r.installed.join(", ") : hit.title;
+    const where = state.instances.find(i => i.id === place.instanceId)?.name || "instance";
+    toast(r.loaderChanged ? `Added ${what} to ${where} · ${LOADER_LABEL[r.loader]} set up automatically` : `Added ${what} to ${where}`);
+    if (r.state) applyState(r.state);
+    if (place.instanceId !== inst.id) return;
+    const listed = await api.listMods(inst.id);
+    if (listed.ok) { modsView.mods = listed.mods; $("mods-count").textContent = String(listed.mods.length); }
+    if (after) after();
+  };
+}
+
+// Empty Installed tab: instead of a blank page, suggest the most popular mods for this version.
+let popularFor = null;
+async function renderPopularMods() {
+  const inst = modsInstance();
+  const box = $("mods-popular");
+  const show = Boolean(inst && modsView.tab === "installed" && !modsView.mods.length);
+  box.classList.toggle("hidden", !show);
+  if (!show) return;
+  $("mods-popular-title").textContent = `Popular for Minecraft ${inst.version}`;
+  const key = `${inst.id}:${inst.version}:${inst.loader?.type || ""}`;
+  if (popularFor === key) return;
+  popularFor = key;
+  const list = $("mods-popular-list");
+  list.replaceChildren(el("p", "empty", "Finding popular mods…"));
+  const loader = inst.modpack && inst.loader?.type ? inst.loader.type : null;
+  const result = await api.search({ query: "", type: "mod", mc: inst.version, loader, limit: 6 });
+  if (popularFor !== key) return;
+  list.replaceChildren();
+  if (!result.ok) { popularFor = null; list.append(el("p", "empty", "Couldn't reach Modrinth. Check your internet and open this page again.")); return; }
+  for (const hit of result.hits.slice(0, 6)) list.append(projectRow(hit, { installed: false, installLabel: "Add…", onInstall: modInstaller(hit, inst, () => { popularFor = null; refreshMods(); }) }));
+  if (!result.hits.length) list.append(el("p", "empty", `No mods on Modrinth for ${inst.version} yet.`));
+}
+$("mods-popular-all").addEventListener("click", () => setModsTab("browse"));
+
 async function searchMods(append) {
   const inst = modsInstance();
   if (!inst) return;
@@ -1076,27 +1285,7 @@ async function searchMods(append) {
   modsView.offset += result.hits.length;
 
   const installed = new Set(modsView.mods.map(m => m.projectId).filter(Boolean));
-  for (const hit of result.hits) list.append(projectRow(hit, {
-    installed: installed.has(hit.project_id),
-    installLabel: "Add…",
-    onInstall: async button => {
-      const place = await choosePlace(hit, "mod", inst.id);
-      if (!place) return;
-      button.disabled = true;
-      button.textContent = "Installing…";
-      const r = await api.installMod(place.instanceId, hit.project_id);
-      button.disabled = false;
-      button.textContent = "Add…";
-      if (!r.ok) return toast(r.error, true);
-      const what = r.installed.length > 1 ? r.installed.join(", ") : hit.title;
-      const where = state.instances.find(i => i.id === place.instanceId)?.name || "instance";
-      toast(r.loaderChanged ? `Added ${what} to ${where} · ${LOADER_LABEL[r.loader]} set up automatically` : `Added ${what} to ${where}`);
-      if (r.state) applyState(r.state);
-      if (place.instanceId !== inst.id) return;
-      const listed = await api.listMods(inst.id);
-      if (listed.ok) { modsView.mods = listed.mods; $("mods-count").textContent = String(listed.mods.length); }
-    }
-  }));
+  for (const hit of result.hits) list.append(projectRow(hit, { installed: installed.has(hit.project_id), installLabel: "Add…", onInstall: modInstaller(hit, inst) }));
   if (!result.hits.length && !append) list.append(el("p", "empty", fixed ? `No mods found for ${inst.version} with ${loaderText(inst)}.` : `No mods found for ${inst.version}.`));
   $("mods-more").classList.toggle("hidden", modsView.offset >= modsView.total);
 }
@@ -1715,3 +1904,7 @@ $("update-later").addEventListener("click", () => {
   checkForUpdate();
   setInterval(checkForUpdate, 6 * 60 * 60 * 1000); // and every 6 hours while open
 })();
+
+// Home banner scene: animates only while Home is on screen and no game is running.
+HearthScene.mount($("hero"), () => currentView === "play" && !state.running);
+refreshRecent();
