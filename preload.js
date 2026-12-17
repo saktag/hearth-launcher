@@ -83,6 +83,7 @@ contextBridge.exposeInMainWorld("launcher", {
   },
 
   launch: (instanceId, opts) => invoke("game:launch", instanceId, opts),
+  stopGame: confirmed => invoke("game:stop", confirmed),
   friends: {
     prepareHost: id => invoke("friends:prepare-host", id),
     current: () => invoke("friends:current"),

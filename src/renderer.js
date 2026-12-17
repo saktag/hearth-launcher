@@ -6,6 +6,7 @@ const state = {
   instances: [],
   selectedId: null,
   running: null,
+  stopping: false,
   account: null,
   versions: [],
   latest: null
@@ -144,8 +145,21 @@ function renderHero() {
 
   const button = $("launch-button");
   const running = state.running && state.running === inst?.id;
-  button.disabled = Boolean(state.running) || !inst;
-  button.textContent = running ? "Running…" : state.running ? "Another game is running" : state.account ? "Play" : "Add account & Play";
+  button.disabled = running ? state.stopping : Boolean(state.running) || !inst;
+  fireOrStop(button, running);
+  button.textContent = running ? stopLabel() : state.running ? "Another game is running" : state.account ? "Play" : "Add account & Play";
+}
+
+// While its game is open, a Play button turns into a red Stop button.
+const stopLabel = () => (state.stopping ? "Stopping…" : "Stop");
+function fireOrStop(button, running) {
+  button.classList.toggle("btn-fire", !running);
+  button.classList.toggle("btn-stop", Boolean(running));
+}
+
+async function stopGame() {
+  const r = await api.stopGame(false);
+  if (r.confirm && confirm("Stop the game?\n\nMinecraft will save and close.")) await api.stopGame(true);
 }
 
 function renderQuickInstances() {
@@ -271,8 +285,12 @@ function renderInstanceList() {
     }
     actions.append(tools);
     button("Open", "btn-ghost", () => openInstance(inst.id));
-    const play = button(state.running === inst.id ? "Running…" : "Play", "btn-primary btn-fire", () => { select(inst.id); showView("play"); launch(); });
-    play.disabled = Boolean(state.running);
+    const running = state.running === inst.id;
+    const play = button(running ? stopLabel() : "Play", `btn-primary ${running ? "btn-stop" : "btn-fire"}`, () => {
+      if (running) return stopGame();
+      select(inst.id); showView("play"); launch();
+    });
+    play.disabled = running ? state.stopping : Boolean(state.running);
 
     const icon = badge(inst);
     row.append(icon, text, actions);
@@ -409,11 +427,12 @@ async function launch(opts) {
   openConsole(true);
 
   const result = await api.launch(inst.id, opts);
-  if (!result.ok) toast(result.error, true);
+  if (result.stopped) toast("Game stopped");
+  else if (!result.ok) toast(result.error, true);
   else toast(`${inst.name} is starting`);
   applyState(await api.getState());
 }
-$("launch-button").addEventListener("click", () => launch());
+$("launch-button").addEventListener("click", () => (state.running ? stopGame() : launch()));
 $("hero-edit").addEventListener("click", () => (selected() ? openInstance(selected().id) : $("choice-dialog").showModal()));
 
 function shortLoaderVersion(inst) {
@@ -607,9 +626,10 @@ api.onProgress(p => {
   if (state.running || !p) setProgress(p);
 });
 
-api.onState(async ({ running, exitCode }) => {
+api.onState(async ({ running, exitCode, stopped }) => {
   state.running = running;
-  if (exitCode != null) toast(exitCode === 0 ? "Minecraft closed" : `Minecraft exited with code ${exitCode}`, exitCode !== 0);
+  if (stopped) { if (exitCode !== undefined) toast("Game stopped"); }
+  else if (exitCode != null) toast(exitCode === 0 ? "Minecraft closed" : `Minecraft exited with code ${exitCode}`, exitCode !== 0);
   applyState(await api.getState());
 });
 
@@ -894,8 +914,9 @@ function renderInstancePage() {
   const loader = inst.loader?.type ? `${loaderText(inst)} ${inst.version}` : `Vanilla ${inst.version}`;
   $("inst-meta").textContent = `${loader} · ${timeAgo(inst.lastPlayed)}`;
   const running = state.running === inst.id;
-  $("inst-play").disabled = Boolean(state.running);
-  $("inst-play").textContent = running ? "Running…" : "Play";
+  $("inst-play").disabled = running ? state.stopping : Boolean(state.running);
+  fireOrStop($("inst-play"), running);
+  $("inst-play").textContent = running ? stopLabel() : "Play";
   renderStatus();
 
   $("inst-pack").classList.toggle("hidden", !inst.modpack);
@@ -1081,7 +1102,9 @@ $("inst-log-refresh").addEventListener("click", loadLog);
 $("inst-log-open").addEventListener("click", () => api.openPath(page.id, "logs"));
 
 // Header actions
-$("inst-play").addEventListener("click", async () => { await select(page.id); launch(); });
+$("inst-play").addEventListener("click", async () => {
+  if (state.running === page.id) return stopGame();
+  await select(page.id); launch(); });
 $("inst-edit").addEventListener("click", () => openDialog(pageInstance()));
 $("inst-more").addEventListener("click", e => { e.stopPropagation(); $("inst-menu").classList.toggle("hidden"); });
 document.addEventListener("click", () => $("inst-menu").classList.add("hidden"));

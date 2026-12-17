@@ -6,6 +6,7 @@ const { Store } = require("./lib/store");
 const { Accounts } = require("./lib/account");
 const versions = require("./lib/versions");
 const { launchGame } = require("./lib/game");
+const { stopGame } = require("./lib/stop");
 const loaders = require("./lib/loaders");
 const modrinth = require("./lib/modrinth");
 const mods = require("./lib/mods");
@@ -114,7 +115,7 @@ ipcMain.handle("app:info", () => ({
   gameRoot: paths.root()
 }));
 
-ipcMain.handle("store:get", () => ({ ...store.snapshot(), running: game?.instanceId ?? null }));
+ipcMain.handle("store:get", () => ({ ...store.snapshot(), running: game?.instanceId ?? null, stopping: Boolean(game?.stopping) }));
 ipcMain.handle("settings:save", (_e, patch) => {
   const state = store.updateSettings(patch);
   if ("discordStatus" in patch || "discordShowServer" in patch) {
@@ -550,6 +551,7 @@ ipcMain.handle("game:launch", async (_e, instanceId, opts = {}) => {
       join: opts.join ? friends.parseInvite(opts.join) : null,
       world: typeof opts.world === "string" ? opts.world : null,
       auth: await account.mclcAuth(),
+      cancelled: () => Boolean(game?.stopping),
       on: {
         log: line => { log(line); watchGameLine(line); },
         progress: p => send("launcher:progress", p),
@@ -557,9 +559,10 @@ ipcMain.handle("game:launch", async (_e, instanceId, opts = {}) => {
           if (!game?.child) return; // launch failed before the game started; handled below
           addPlayTime(game.instanceId, Date.now() - game.started);
           if (game.share) send("friends:share", null);
+          const stopped = Boolean(game.stopping);
           game = null;
           refreshPresence();
-          send("launcher:state", { running: null, exitCode: code });
+          send("launcher:state", { running: null, exitCode: code, stopped });
           if (win && !win.isDestroyed() && !win.isVisible()) win.show();
         }
       }
@@ -571,15 +574,36 @@ ipcMain.handle("game:launch", async (_e, instanceId, opts = {}) => {
     store.markPlayed(instanceId);
     send("launcher:progress", null);
     log(`Minecraft started (PID ${child.pid}).`);
-    if (settings.closeOnLaunch) win.hide();
+    if (game.stopping) endGame(); // Stop was pressed while files were still being prepared
+    else if (settings.closeOnLaunch) win.hide();
     return { ok: true };
   } catch (e) {
+    const stopped = Boolean(game?.stopping);
     game = null;
     send("launcher:progress", null);
-    send("launcher:state", { running: null });
+    send("launcher:state", { running: null, stopped });
+    if (stopped) { log("Launch stopped."); return { ok: false, stopped: true }; }
     log(`Launch failed: ${e.message}`);
     return fail(e);
   }
+});
+
+const PLAYING_MS = 60000;
+
+function endGame() {
+  // Someone who was playing may have a big world to save, so give that longer before forcing.
+  const waitMs = Date.now() - game.started > PLAYING_MS ? 30000 : 10000;
+  stopGame(game.child, { waitMs }).then(how => log(how === "forced" ? "Minecraft was stuck, so it was forced closed." : "Minecraft was stopped."));
+}
+
+ipcMain.handle("game:stop", (_e, confirmed) => {
+  if (!game || game.stopping) return { ok: true };
+  if (!confirmed && game.started && Date.now() - game.started > PLAYING_MS) return { ok: false, confirm: true };
+  game.stopping = true;
+  log("Stopping Minecraft…");
+  send("launcher:state", { running: game.instanceId });
+  if (game.child) endGame();
+  return { ok: true };
 });
 
 // ---- Shaders, resource packs, datapacks -------------------------------------------

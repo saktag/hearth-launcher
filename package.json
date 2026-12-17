@@ -1,7 +1,7 @@
 {
   "name": "hearth",
   "productName": "Hearth",
-  "version": "2.7.1",
+  "version": "2.7.2",
   "description": "Hearth — a Minecraft: Java Edition launcher for every version, from Alpha to the latest release.",
   "main": "main.js",
   "scripts": {
