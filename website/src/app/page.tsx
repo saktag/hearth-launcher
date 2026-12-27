@@ -22,7 +22,7 @@ const features = [
 const faq = [
   { q: "Is Hearth free?", a: "Yes, completely. No ads, no account needed to download." },
   { q: "Do I need to own Minecraft?", a: "Yes. Sign in with the Microsoft account that owns Minecraft — Hearth uses Microsoft's own sign-in page and never sees your password. Your sign-in is stored encrypted on your computer." },
-  { q: "Windows says “Windows protected your PC”.", a: "That warning appears for new apps that haven't paid for a code-signing certificate yet. Click More info, then Run anyway. There is a picture of it under the downloads. Only do this if you downloaded Hearth from this website." },
+  { q: "Windows says “Windows protected your PC”.", a: "Windows shows that warning for new apps it doesn't know yet. Click More info, then Run anyway. There is a picture of it under the downloads. Only do this if you downloaded Hearth from this website." },
   { q: "macOS says Hearth can't be opened.", a: "Open System Settings → Privacy & Security, scroll down and click Open Anyway next to Hearth. You only need to do this once. If it says Hearth is “damaged”, open Terminal and run: xattr -cr /Applications/Hearth.app" },
   { q: "How do I run the Linux AppImage?", a: "Right-click it → Properties → Permissions → Allow executing as a program, then double-click it. If it won't start, install libfuse2 (sudo apt install libfuse2), or use the .deb instead." },
   { q: "Can I play Bedrock on a Mac?", a: "Bedrock Edition isn't made for macOS, so on a Mac Hearth runs Java Edition only. Bedrock works on Windows, and on Linux through the community mcpelauncher." },

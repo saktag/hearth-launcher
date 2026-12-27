@@ -36,8 +36,8 @@ export function SafeInstall({ privacy, releases }: { privacy: string; releases: 
 
       <h3 className="mt-14 font-pixel text-3xl font-bold text-ember-50">If Windows shows a blue warning</h3>
       <p className="mt-3 max-w-2xl text-stone-300">
-        Windows shows this for new apps it doesn&apos;t know yet. Hearth is still small and doesn&apos;t have a paid
-        signing certificate. If you downloaded it from this page, here is what to press:
+        Windows shows this for new apps it doesn&apos;t know yet, and Hearth is still new. If you downloaded it from
+        this page, here is what to press:
       </p>
       <div className="mt-6 grid gap-8 md:grid-cols-2">
         <Dialog step="1" title="Press “More info”">
