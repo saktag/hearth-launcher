@@ -1,8 +1,8 @@
-# Runs in the PRIVATE code repository. Builds Hearth for Windows, macOS and Linux on
+# Runs in the code repository (saktag/hearth-launcher). Builds Hearth for Windows, macOS and Linux on
 # GitHub's build computers, then puts only the installers on a release in the PUBLIC repository.
 # Start it by pushing a version tag:   git tag v2.5.0 && git push origin v2.5.0
 #
-# One-time setup in the private repo (Settings → Secrets and variables → Actions):
+# One-time setup in the code repo (Settings → Secrets and variables → Actions):
 #   Variable  PUBLIC_REPO    e.g. your-name/hearth   (the public repo: website + downloads only)
 #   Secret    PUBLISH_TOKEN  a fine-grained token with "Contents: read and write" on that public repo
 name: Release

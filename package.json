@@ -29,6 +29,8 @@
     "wait-on": "^8.0.3"
   },
   "author": "Hearth",
+  "license": "GPL-3.0-only",
+  "repository": "github:saktag/hearth-launcher",
   "build": {
     "appId": "app.hearth.launcher",
     "productName": "Hearth",

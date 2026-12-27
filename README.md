@@ -6,6 +6,9 @@ A Minecraft: Java Edition launcher built with Electron, Tailwind CSS and plain J
 It runs **every** official version — old Alpha/Beta, classics like 1.8.9 and 1.12.2, and the
 newest year-based releases (26.x) — side by side.
 
+**Download:** [saktag.github.io/hearth](https://saktag.github.io/hearth) (Windows, macOS, Linux).
+Installers are built by [GitHub Actions](.github/workflows/release.yml) from this code.
+
 ## Run it
 
 ```bash
@@ -75,3 +78,10 @@ src/
 Everything lives in the app's data folder (`~/.config/agent-launcher` on Linux, kept from the old name; new installs use `~/.config/hearth`):
 `launcher.json` (settings/instances), `account.dat` (encrypted sign-in), and `minecraft/`
 (`versions`, `libraries`, `assets`, `runtimes`, and `instances/<id>` per instance).
+
+## License
+
+Copyright (C) 2026 Hearth Team. Hearth is free software under the
+[GNU General Public License, version 3](LICENSE). It comes with no warranty.
+
+Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.

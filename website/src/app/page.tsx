@@ -3,7 +3,7 @@ import { ChatButton, LiveChat } from "@/components/LiveChat";
 import { DownloadCount } from "@/components/DownloadCount";
 import { RisingMods } from "@/components/RisingMods";
 import { SafeInstall } from "@/components/SafeInstall";
-import { DOWNLOADS_REPO, asset, downloads } from "@/site";
+import { DOWNLOADS_REPO, asset, downloads, CODE_URL } from "@/site";
 import { launcherVersion } from "@/version";
 
 const features = [
@@ -247,7 +247,7 @@ export default async function Home() {
 
       <footer className="border-t border-white/5">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-6 py-8 text-sm text-stone-500 sm:flex-row sm:justify-between">
-          <p>© {new Date().getFullYear()} Hearth Team. All rights reserved. · Mod search by Modrinth · <a className="text-stone-400 hover:text-ember-300" href={asset("/privacy/")}>Privacy</a></p>
+          <p>© {new Date().getFullYear()} Hearth Team · <a className="text-stone-400 hover:text-ember-300" href={CODE_URL}>Open source (GPL-3)</a> · Mod search by Modrinth · <a className="text-stone-400 hover:text-ember-300" href={asset("/privacy/")}>Privacy</a> · <a className="text-stone-400 hover:text-ember-300" href={asset("/code-signing/")}>Code signing policy</a></p>
           <p>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
         </div>
       </footer>

@@ -1,4 +1,4 @@
-# Runs in the PRIVATE code repository. Builds the website and pushes only the finished
+# Runs in the code repository (saktag/hearth-launcher). Builds the website and pushes only the finished
 # web pages to the PUBLIC repository's gh-pages branch, where GitHub Pages serves them for free.
 # Uses the same PUBLIC_REPO variable and PUBLISH_TOKEN secret as release.yml.
 # Runs when the website changes, and at the end of every release (release.yml calls it once the
