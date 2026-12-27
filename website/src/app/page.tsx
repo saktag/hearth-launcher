@@ -2,7 +2,8 @@ import { DownloadButton } from "@/components/DownloadButton";
 import { ChatButton, LiveChat } from "@/components/LiveChat";
 import { DownloadCount } from "@/components/DownloadCount";
 import { RisingMods } from "@/components/RisingMods";
-import { asset, downloads } from "@/site";
+import { SafeInstall } from "@/components/SafeInstall";
+import { DOWNLOADS_REPO, asset, downloads } from "@/site";
 import { launcherVersion } from "@/version";
 
 const features = [
@@ -21,7 +22,7 @@ const features = [
 const faq = [
   { q: "Is Hearth free?", a: "Yes, completely. No ads, no account needed to download." },
   { q: "Do I need to own Minecraft?", a: "Yes. Sign in with the Microsoft account that owns Minecraft — Hearth uses Microsoft's own sign-in page and never sees your password. Your sign-in is stored encrypted on your computer." },
-  { q: "Windows says “Windows protected your PC”.", a: "That warning appears for new apps that haven't paid for a code-signing certificate yet. Click More info, then Run anyway." },
+  { q: "Windows says “Windows protected your PC”.", a: "That warning appears for new apps that haven't paid for a code-signing certificate yet. Click More info, then Run anyway. There is a picture of it under the downloads. Only do this if you downloaded Hearth from this website." },
   { q: "macOS says Hearth can't be opened.", a: "Open System Settings → Privacy & Security, scroll down and click Open Anyway next to Hearth. You only need to do this once. If it says Hearth is “damaged”, open Terminal and run: xattr -cr /Applications/Hearth.app" },
   { q: "How do I run the Linux AppImage?", a: "Right-click it → Properties → Permissions → Allow executing as a program, then double-click it. If it won't start, install libfuse2 (sudo apt install libfuse2), or use the .deb instead." },
   { q: "Can I play Bedrock on a Mac?", a: "Bedrock Edition isn't made for macOS, so on a Mac Hearth runs Java Edition only. Bedrock works on Windows, and on Linux through the community mcpelauncher." },
@@ -206,10 +207,11 @@ export default async function Home() {
             <h2 className="font-pixel text-4xl font-bold text-ember-50">Download Hearth</h2>
             <p className="mt-3 text-stone-400">{version ? `Version ${version} · ` : ""}Free for Windows, macOS and Linux.<DownloadCount className="before:content-['_·_']" /></p>
             <div className="mt-10 grid gap-4 md:grid-cols-3">
-              <DownloadCard title="Windows" items={["windows"]} note="Double-click to install. Hearth opens by itself when it's done." />
-              <DownloadCard title="macOS" items={["macArm", "macIntel"]} note="Open the .dmg and drag Hearth into Applications. Not sure which Mac you have?  → About This Mac." />
+              <DownloadCard title="Windows" items={["windows"]} note="Double-click to install. Hearth opens by itself when it's done. Blue Windows warning? See below." />
+              <DownloadCard title="macOS" items={["macArm", "macIntel"]} note="Open the .dmg and drag Hearth into Applications. Not sure which Mac you have? Apple menu → About This Mac." />
               <DownloadCard title="Linux" items={["linuxAppImage", "linuxDeb"]} note="AppImage runs anywhere. The .deb adds Hearth to your apps menu." />
             </div>
+            <SafeInstall privacy={asset("/privacy/")} releases={`https://github.com/${DOWNLOADS_REPO}/releases/latest`} />
           </div>
         </section>
 
